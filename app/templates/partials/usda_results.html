@@ -2,7 +2,7 @@
 <p class="error"><small>USDA error: {{ error }}</small></p>
 {% elif results %}
 <table>
-  <thead><tr><th>Name</th><th>kcal/100g</th><th>F/C/P/S</th><th></th></tr></thead>
+  <thead><tr><th>Name</th><th>Serving</th><th>kcal/serving</th><th>F/C/P/S</th><th></th></tr></thead>
   <tbody>
     {% for r in results %}
     <tr>
@@ -10,8 +10,14 @@
         <strong>{{ r.name }}</strong>
         {% if r.brand %}<br><small>{{ r.brand }}</small>{% endif %}
       </td>
-      <td>{{ r.kcal_per_100g|round(1) }}</td>
-      <td><small>{{ r.fat_per_100g|round(1) }} / {{ r.carbs_per_100g|round(1) }} / {{ r.protein_per_100g|round(1) }} / {{ r.sugar_per_100g|round(1) }}</small></td>
+      <td>
+        <small>
+          {%- if r.serving_label -%}{{ r.serving_label }}{%- else -%}{{ "%g"|format(r.serving_grams) }} g{%- endif -%}
+          {%- if r.serving_label and r.serving_grams %} ({{ "%g"|format(r.serving_grams) }} g){% endif -%}
+        </small>
+      </td>
+      <td>{{ r.kcal_per_serving|round(1) }}</td>
+      <td><small>{{ r.fat_per_serving|round(1) }} / {{ r.carbs_per_serving|round(1) }} / {{ r.protein_per_serving|round(1) }} / {{ r.sugar_per_serving|round(1) }}</small></td>
       <td>
         <form method="post" action="/foods/import-usda/{{ r.fdc_id }}" hx-post="/foods/import-usda/{{ r.fdc_id }}" hx-swap="outerHTML">
           <button type="submit" class="outline small">Import</button>

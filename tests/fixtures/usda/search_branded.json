@@ -1,0 +1,21 @@
+{
+  "totalHits": 1,
+  "foods": [
+    {
+      "fdcId": 2000001,
+      "description": "HONEY BUNCHES OF OATS, with almonds",
+      "dataType": "Branded",
+      "brandOwner": "POST",
+      "servingSize": 42,
+      "servingSizeUnit": "g",
+      "householdServingFullText": "1 cup",
+      "foodNutrients": [
+        {"nutrientNumber": "208", "value": 410},
+        {"nutrientNumber": "204", "value": 8},
+        {"nutrientNumber": "205", "value": 80},
+        {"nutrientNumber": "203", "value": 7},
+        {"nutrientNumber": "269", "value": 21}
+      ]
+    }
+  ]
+}

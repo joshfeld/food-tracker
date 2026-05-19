@@ -61,11 +61,11 @@ def edit_food_form(food_id: int, request: Request, session: Session = Depends(ge
 def create_food(
     name: str = Form(...),
     brand: str | None = Form(None),
-    kcal_per_100g: float = Form(0.0),
-    fat_per_100g: float = Form(0.0),
-    carbs_per_100g: float = Form(0.0),
-    protein_per_100g: float = Form(0.0),
-    sugar_per_100g: float = Form(0.0),
+    kcal_per_serving: float = Form(0.0),
+    fat_per_serving: float = Form(0.0),
+    carbs_per_serving: float = Form(0.0),
+    protein_per_serving: float = Form(0.0),
+    sugar_per_serving: float = Form(0.0),
     serving_grams: float | None = Form(None),
     serving_label: str | None = Form(None),
     is_favorite: bool = Form(False),
@@ -75,11 +75,11 @@ def create_food(
         name=name.strip(),
         brand=(brand or "").strip() or None,
         source=FoodSource.custom,
-        kcal_per_100g=max(0.0, kcal_per_100g),
-        fat_per_100g=max(0.0, fat_per_100g),
-        carbs_per_100g=max(0.0, carbs_per_100g),
-        protein_per_100g=max(0.0, protein_per_100g),
-        sugar_per_100g=max(0.0, sugar_per_100g),
+        kcal_per_serving=max(0.0, kcal_per_serving),
+        fat_per_serving=max(0.0, fat_per_serving),
+        carbs_per_serving=max(0.0, carbs_per_serving),
+        protein_per_serving=max(0.0, protein_per_serving),
+        sugar_per_serving=max(0.0, sugar_per_serving),
         serving_grams=serving_grams if serving_grams and serving_grams > 0 else None,
         serving_label=(serving_label or "").strip() or None,
         is_favorite=is_favorite,
@@ -94,11 +94,11 @@ def update_food(
     food_id: int,
     name: str = Form(...),
     brand: str | None = Form(None),
-    kcal_per_100g: float = Form(0.0),
-    fat_per_100g: float = Form(0.0),
-    carbs_per_100g: float = Form(0.0),
-    protein_per_100g: float = Form(0.0),
-    sugar_per_100g: float = Form(0.0),
+    kcal_per_serving: float = Form(0.0),
+    fat_per_serving: float = Form(0.0),
+    carbs_per_serving: float = Form(0.0),
+    protein_per_serving: float = Form(0.0),
+    sugar_per_serving: float = Form(0.0),
     serving_grams: float | None = Form(None),
     serving_label: str | None = Form(None),
     is_favorite: bool = Form(False),
@@ -109,11 +109,11 @@ def update_food(
         raise HTTPException(404)
     food.name = name.strip()
     food.brand = (brand or "").strip() or None
-    food.kcal_per_100g = max(0.0, kcal_per_100g)
-    food.fat_per_100g = max(0.0, fat_per_100g)
-    food.carbs_per_100g = max(0.0, carbs_per_100g)
-    food.protein_per_100g = max(0.0, protein_per_100g)
-    food.sugar_per_100g = max(0.0, sugar_per_100g)
+    food.kcal_per_serving = max(0.0, kcal_per_serving)
+    food.fat_per_serving = max(0.0, fat_per_serving)
+    food.carbs_per_serving = max(0.0, carbs_per_serving)
+    food.protein_per_serving = max(0.0, protein_per_serving)
+    food.sugar_per_serving = max(0.0, sugar_per_serving)
     food.serving_grams = serving_grams if serving_grams and serving_grams > 0 else None
     food.serving_label = (serving_label or "").strip() or None
     food.is_favorite = is_favorite
@@ -186,11 +186,13 @@ async def import_usda(fdc_id: int, request: Request, session: Session = Depends(
             brand=data.brand,
             source=FoodSource.usda,
             fdc_id=data.fdc_id,
-            kcal_per_100g=data.kcal_per_100g,
-            fat_per_100g=data.fat_per_100g,
-            carbs_per_100g=data.carbs_per_100g,
-            protein_per_100g=data.protein_per_100g,
-            sugar_per_100g=data.sugar_per_100g,
+            kcal_per_serving=data.kcal_per_serving,
+            fat_per_serving=data.fat_per_serving,
+            carbs_per_serving=data.carbs_per_serving,
+            protein_per_serving=data.protein_per_serving,
+            sugar_per_serving=data.sugar_per_serving,
+            serving_grams=data.serving_grams,
+            serving_label=data.serving_label,
         )
         session.add(existing)
         session.commit()
@@ -218,7 +220,7 @@ def api_list_foods(
             "id": f.id,
             "name": f.name,
             "brand": f.brand,
-            "kcal_per_100g": f.kcal_per_100g,
+            "kcal_per_serving": f.kcal_per_serving,
             "serving_grams": f.serving_grams,
             "serving_label": f.serving_label,
             "is_favorite": f.is_favorite,

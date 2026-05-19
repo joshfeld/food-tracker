@@ -15,21 +15,27 @@
     </label>
   </div>
 
-  <h4>Per 100 grams</h4>
+  <h4>What is one serving? <small>(optional — leave blank if a serving is just "1 of these")</small></h4>
   <div class="grid">
-    <label>Calories <input type="number" name="kcal_per_100g" step="0.1" min="0" value="{{ food.kcal_per_100g if food else 0 }}"></label>
-    <label>Fat (g) <input type="number" name="fat_per_100g" step="0.1" min="0" value="{{ food.fat_per_100g if food else 0 }}"></label>
-    <label>Carbs (g) <input type="number" name="carbs_per_100g" step="0.1" min="0" value="{{ food.carbs_per_100g if food else 0 }}"></label>
-  </div>
-  <div class="grid">
-    <label>Protein (g) <input type="number" name="protein_per_100g" step="0.1" min="0" value="{{ food.protein_per_100g if food else 0 }}"></label>
-    <label>Sugar (g) <input type="number" name="sugar_per_100g" step="0.1" min="0" value="{{ food.sugar_per_100g if food else 0 }}"></label>
+    <label>
+      Serving label
+      <input type="text" name="serving_label" value="{{ food.serving_label or '' if food else '' }}" placeholder="e.g., 1 egg, 1 cup, 100 g">
+    </label>
+    <label>
+      Serving size (grams)
+      <input type="number" name="serving_grams" step="0.1" min="0" value="{{ food.serving_grams or '' if food else '' }}" placeholder="e.g., 50">
+    </label>
   </div>
 
-  <h4>Single-serving conversion <small>(optional)</small></h4>
+  <h4>Macros per serving</h4>
   <div class="grid">
-    <label>Serving grams <input type="number" name="serving_grams" step="0.1" min="0" value="{{ food.serving_grams or '' if food else '' }}" placeholder="e.g., 50"></label>
-    <label>Serving label <input type="text" name="serving_label" value="{{ food.serving_label or '' if food else '' }}" placeholder="e.g., 1 egg"></label>
+    <label>Calories <input type="number" name="kcal_per_serving" step="0.1" min="0" value="{{ food.kcal_per_serving if food else 0 }}"></label>
+    <label>Fat (g) <input type="number" name="fat_per_serving" step="0.1" min="0" value="{{ food.fat_per_serving if food else 0 }}"></label>
+    <label>Carbs (g) <input type="number" name="carbs_per_serving" step="0.1" min="0" value="{{ food.carbs_per_serving if food else 0 }}"></label>
+  </div>
+  <div class="grid">
+    <label>Protein (g) <input type="number" name="protein_per_serving" step="0.1" min="0" value="{{ food.protein_per_serving if food else 0 }}"></label>
+    <label>Sugar (g) <input type="number" name="sugar_per_serving" step="0.1" min="0" value="{{ food.sugar_per_serving if food else 0 }}"></label>
   </div>
 
   <label>
@@ -40,4 +46,35 @@
   <button type="submit">Save</button>
   <a href="/foods" class="secondary">Cancel</a>
 </form>
+
+<script>
+(function() {
+  const form = document.currentScript.previousElementSibling;
+  const gramsInput = form.querySelector('input[name="serving_grams"]');
+  if (!gramsInput) return;
+  const macroFields = ["kcal_per_serving", "fat_per_serving", "carbs_per_serving", "protein_per_serving", "sugar_per_serving"];
+  let prev = parseFloat(gramsInput.value);
+  gramsInput.addEventListener("change", () => {
+    const next = parseFloat(gramsInput.value);
+    if (!isFinite(next) || next <= 0 || !isFinite(prev) || prev <= 0 || next === prev) {
+      prev = next;
+      return;
+    }
+    if (!confirm(`Rescale all macros from a ${prev} g serving to a ${next} g serving?`)) {
+      prev = next;
+      return;
+    }
+    const ratio = next / prev;
+    for (const name of macroFields) {
+      const el = form.querySelector(`input[name="${name}"]`);
+      if (!el) continue;
+      const v = parseFloat(el.value);
+      if (isFinite(v)) {
+        el.value = (v * ratio).toFixed(1).replace(/\.0$/, "");
+      }
+    }
+    prev = next;
+  });
+})();
+</script>
 {% endblock %}

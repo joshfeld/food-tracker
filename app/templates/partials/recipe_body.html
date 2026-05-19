@@ -1,13 +1,16 @@
 {% if recipe.ingredients %}
 <table>
   <thead>
-    <tr><th>Food</th><th>Grams</th><th>kcal</th><th>F/C/P/S</th><th></th></tr>
+    <tr><th>Food</th><th>Servings</th><th>kcal</th><th>F/C/P/S</th><th></th></tr>
   </thead>
   <tbody>
     {% for ing in recipe.ingredients %}
     <tr>
-      <td>{{ ing.food_name }}</td>
-      <td>{{ ing.grams }}</td>
+      <td>
+        {{ ing.food_name }}
+        {%- if ing.serving_label %} <small class="muted">({{ ing.serving_label }})</small>{% endif %}
+      </td>
+      <td>{{ "%g"|format(ing.servings) }}</td>
       <td>{{ ing.macros.kcal }}</td>
       <td><small>{{ ing.macros.fat }} / {{ ing.macros.carbs }} / {{ ing.macros.protein }} / {{ ing.macros.sugar }}</small></td>
       <td>

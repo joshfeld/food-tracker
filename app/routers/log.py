@@ -7,10 +7,24 @@ from fastapi.responses import HTMLResponse, RedirectResponse
 from sqlmodel import Session
 
 from app.db import get_session
-from app.deps import is_htmx, templates
+from app.deps import is_htmx
 from app.models import Food, LogEntry, LogKind, MealType, Recipe
 
 router = APIRouter()
+
+
+def _parse_item(item: str) -> tuple[LogKind, int]:
+    """Parse the combined picker value: 'f:123' or 'r:456'."""
+    try:
+        kind_code, raw_id = item.split(":", 1)
+        target_id = int(raw_id)
+    except (ValueError, AttributeError):
+        raise HTTPException(400, "Invalid item")
+    if kind_code == "f":
+        return LogKind.food, target_id
+    if kind_code == "r":
+        return LogKind.recipe, target_id
+    raise HTTPException(400, "Invalid item kind")
 
 
 @router.post("/log")
@@ -18,22 +32,23 @@ def create_log(
     request: Request,
     date: date_cls = Form(...),
     meal_type: MealType = Form(...),
-    kind: LogKind = Form(...),
-    food_id: int | None = Form(None),
-    recipe_id: int | None = Form(None),
+    item: str = Form(...),
     quantity: float = Form(...),
     session: Session = Depends(get_session),
 ):
     if quantity <= 0:
-        raise HTTPException(400, "Quantity must be positive")
+        raise HTTPException(400, "Servings must be positive")
+    kind, target_id = _parse_item(item)
+    food_id: int | None = None
+    recipe_id: int | None = None
     if kind == LogKind.food:
-        if not food_id or not session.get(Food, food_id):
-            raise HTTPException(400, "Invalid food_id")
-        recipe_id = None
+        if not session.get(Food, target_id):
+            raise HTTPException(400, "Unknown food")
+        food_id = target_id
     else:
-        if not recipe_id or not session.get(Recipe, recipe_id):
-            raise HTTPException(400, "Invalid recipe_id")
-        food_id = None
+        if not session.get(Recipe, target_id):
+            raise HTTPException(400, "Unknown recipe")
+        recipe_id = target_id
     entry = LogEntry(
         date=date,
         meal_type=meal_type,
@@ -46,7 +61,6 @@ def create_log(
     session.commit()
     target = f"/day/{date.isoformat()}"
     if is_htmx(request):
-        # Tell HTMX to redirect the whole page so the dashboard rerenders.
         response = HTMLResponse("")
         response.headers["HX-Redirect"] = target
         return response

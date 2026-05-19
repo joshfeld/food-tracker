@@ -4,8 +4,9 @@
     <tr>
       <th>★</th>
       <th>Name</th>
-      <th>kcal/100g</th>
-      <th>Macros (F/C/P/S per 100g)</th>
+      <th>Serving</th>
+      <th>kcal/serving</th>
+      <th>F/C/P/S per serving</th>
       <th>Source</th>
       <th></th>
     </tr>
@@ -20,8 +21,14 @@
         <strong>{{ f.name }}</strong>
         {% if f.brand %}<br><small>{{ f.brand }}</small>{% endif %}
       </td>
-      <td>{{ f.kcal_per_100g|round(1) }}</td>
-      <td><small>{{ f.fat_per_100g|round(1) }} / {{ f.carbs_per_100g|round(1) }} / {{ f.protein_per_100g|round(1) }} / {{ f.sugar_per_100g|round(1) }}</small></td>
+      <td>
+        <small>
+          {%- if f.serving_label -%}{{ f.serving_label }}{%- else -%}1 serving{%- endif -%}
+          {%- if f.serving_grams %} ({{ f.serving_grams|round(1) }} g){% endif -%}
+        </small>
+      </td>
+      <td>{{ f.kcal_per_serving|round(1) }}</td>
+      <td><small>{{ f.fat_per_serving|round(1) }} / {{ f.carbs_per_serving|round(1) }} / {{ f.protein_per_serving|round(1) }} / {{ f.sugar_per_serving|round(1) }}</small></td>
       <td><small>{{ f.source.value }}</small></td>
       <td>
         <a href="/foods/{{ f.id }}/edit" role="button" class="secondary outline small">Edit</a>

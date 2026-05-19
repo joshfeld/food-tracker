@@ -15,11 +15,8 @@
         <strong>{{ value }}</strong>{% if goal %} / {{ goal }}{% endif %} {{ unit }}
       </span>
     </div>
-    {% if goal %}
-    {% set pct = (value / goal * 100) if goal > 0 else 0 %}
+    {% if goal and goal > 0 %}
     <progress value="{{ value }}" max="{{ goal }}"></progress>
-    {% else %}
-    <progress></progress>
     {% endif %}
   </div>
   {% endfor %}

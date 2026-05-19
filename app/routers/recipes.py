@@ -83,14 +83,14 @@ def add_ingredient(
     recipe_id: int,
     request: Request,
     food_id: int = Form(...),
-    grams: float = Form(...),
+    servings: float = Form(...),
     session: Session = Depends(get_session),
 ):
     recipe = _get_recipe_or_404(session, recipe_id)
     food = session.get(Food, food_id)
-    if not food or grams <= 0:
-        raise HTTPException(400, "Invalid food or grams")
-    ing = RecipeIngredient(recipe_id=recipe.id, food_id=food.id, grams=grams)
+    if not food or servings <= 0:
+        raise HTTPException(400, "Invalid food or servings")
+    ing = RecipeIngredient(recipe_id=recipe.id, food_id=food.id, servings=servings)
     session.add(ing)
     session.commit()
     session.refresh(recipe)

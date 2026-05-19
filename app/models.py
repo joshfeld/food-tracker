@@ -38,14 +38,14 @@ class Food(SQLModel, table=True):
     source: FoodSource = Field(default=FoodSource.custom)
     fdc_id: int | None = Field(default=None, index=True)
 
-    # macros stored per 100 g
-    kcal_per_100g: float = 0.0
-    fat_per_100g: float = 0.0
-    carbs_per_100g: float = 0.0
-    protein_per_100g: float = 0.0
-    sugar_per_100g: float = 0.0
+    # macros stored per one serving
+    kcal_per_serving: float = 0.0
+    fat_per_serving: float = 0.0
+    carbs_per_serving: float = 0.0
+    protein_per_serving: float = 0.0
+    sugar_per_serving: float = 0.0
 
-    # optional single-serving conversion: e.g., "1 egg" = 50 g
+    # optional metadata describing what 1 serving is
     serving_grams: float | None = None
     serving_label: str | None = Field(default=None, max_length=80)
 
@@ -75,7 +75,7 @@ class RecipeIngredient(SQLModel, table=True):
     id: int | None = Field(default=None, primary_key=True)
     recipe_id: int = Field(foreign_key="recipe.id", index=True)
     food_id: int = Field(foreign_key="food.id", index=True)
-    grams: float
+    servings: float  # how many servings of the food are in this recipe
 
     recipe: Recipe | None = Relationship(back_populates="ingredients")
     food: Food | None = Relationship()
@@ -97,7 +97,7 @@ class LogEntry(SQLModel, table=True):
     kind: LogKind
     food_id: int | None = Field(default=None, foreign_key="food.id")
     recipe_id: int | None = Field(default=None, foreign_key="recipe.id")
-    quantity: float  # grams if kind=food, servings if kind=recipe
+    quantity: float  # always in servings (of the food or recipe)
     created_at: datetime = Field(default_factory=_utcnow)
 
     food: Food | None = Relationship()

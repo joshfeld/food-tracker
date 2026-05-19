@@ -43,6 +43,7 @@ def day_view(day: date_cls, request: Request, session: Session = Depends(get_ses
                         "name": e.food.name if e.food else (e.recipe.name if e.recipe else "(deleted)"),
                         "quantity": e.quantity,
                         "kind": e.kind.value,
+                        "serving_label": (e.food.serving_label if e.food else None),
                         "macros": log_entry_macros(e).rounded(),
                     }
                     for e in meal_entries

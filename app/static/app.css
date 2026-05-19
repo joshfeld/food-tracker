@@ -92,3 +92,5 @@ button.small, [role=button].small {
 .chart small { margin-top: 0.2rem; font-size: 0.7rem; }
 
 .add-ingredient { margin-top: 0.75rem; }
+
+.muted { color: var(--pico-muted-color); }

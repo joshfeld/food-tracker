@@ -46,13 +46,17 @@
       <select name="food_id" required>
         <option value="">— pick a food —</option>
         {% for f in foods %}
-        <option value="{{ f.id }}">{% if f.is_favorite %}★ {% endif %}{{ f.name }}{% if f.brand %} ({{ f.brand }}){% endif %}</option>
+        <option value="{{ f.id }}">
+          {%- if f.is_favorite %}★ {% endif -%}
+          {{ f.name }}{% if f.brand %} ({{ f.brand }}){% endif %}
+          {%- if f.serving_label %} — {{ f.serving_label }}{% endif -%}
+        </option>
         {% endfor %}
       </select>
     </label>
     <label>
-      Grams
-      <input type="number" name="grams" step="0.1" min="0.1" required>
+      Servings of that food
+      <input type="number" name="servings" step="0.1" min="0.1" required placeholder="1">
     </label>
     <label style="align-self:end">
       <button type="submit">+ Add ingredient</button>

@@ -1,8 +1,8 @@
 """Per-meal/per-day nutrition math.
 
-All `Food` rows store macros per 100g. A serving = (food.serving_grams or 100).
-Recipe per-serving macros are computed by summing ingredient grams * food per-gram
-and dividing by recipe.servings.
+All `Food` rows store macros for one serving. A `RecipeIngredient` references a
+food and how many servings of it the recipe contains. A `LogEntry.quantity` is
+also in servings (of the food or recipe).
 """
 from __future__ import annotations
 
@@ -46,18 +46,18 @@ class Macros:
         return {k: round(v, ndigits) for k, v in asdict(self).items()}
 
 
-def food_macros_per_gram(food: Food) -> Macros:
+def food_macros_per_serving(food: Food) -> Macros:
     return Macros(
-        kcal=food.kcal_per_100g / 100.0,
-        fat=food.fat_per_100g / 100.0,
-        carbs=food.carbs_per_100g / 100.0,
-        protein=food.protein_per_100g / 100.0,
-        sugar=food.sugar_per_100g / 100.0,
+        kcal=food.kcal_per_serving,
+        fat=food.fat_per_serving,
+        carbs=food.carbs_per_serving,
+        protein=food.protein_per_serving,
+        sugar=food.sugar_per_serving,
     )
 
 
-def food_macros_for_grams(food: Food, grams: float) -> Macros:
-    return food_macros_per_gram(food) * grams
+def food_macros_for_servings(food: Food, servings: float) -> Macros:
+    return food_macros_per_serving(food) * servings
 
 
 def recipe_total_macros(recipe: Recipe) -> Macros:
@@ -66,7 +66,7 @@ def recipe_total_macros(recipe: Recipe) -> Macros:
     for ing in recipe.ingredients:
         if ing.food is None:
             continue
-        total = total + food_macros_for_grams(ing.food, ing.grams)
+        total = total + food_macros_for_servings(ing.food, ing.servings)
     return total
 
 
@@ -76,8 +76,9 @@ def recipe_per_serving_macros(recipe: Recipe) -> Macros:
 
 
 def log_entry_macros(entry: LogEntry) -> Macros:
+    """A log entry's quantity is always in servings (of food or recipe)."""
     if entry.kind == LogKind.food and entry.food is not None:
-        return food_macros_for_grams(entry.food, entry.quantity)
+        return food_macros_for_servings(entry.food, entry.quantity)
     if entry.kind == LogKind.recipe and entry.recipe is not None:
         return recipe_per_serving_macros(entry.recipe) * entry.quantity
     return Macros()
@@ -102,34 +103,14 @@ def group_by_meal(entries: list[LogEntry]) -> dict[MealType, list[LogEntry]]:
     return out
 
 
-def display_name(entry: LogEntry) -> str:
-    if entry.kind == LogKind.food and entry.food is not None:
-        return entry.food.name
-    if entry.kind == LogKind.recipe and entry.recipe is not None:
-        return entry.recipe.name
-    return "(deleted)"
-
-
-def quantity_label(entry: LogEntry) -> str:
-    if entry.kind == LogKind.food:
-        return f"{entry.quantity:g} g"
-    return f"{entry.quantity:g} serving" + ("s" if entry.quantity != 1 else "")
-
-
-def ingredient_lookup(session: Session, food_ids: list[int]) -> dict[int, Food]:
-    if not food_ids:
-        return {}
-    foods = session.exec(select(Food).where(Food.id.in_(food_ids))).all()  # type: ignore[arg-type]
-    return {f.id: f for f in foods if f.id is not None}
-
-
 def _build_ingredient_view(ing: RecipeIngredient) -> dict:
-    macros = food_macros_for_grams(ing.food, ing.grams) if ing.food else Macros()
+    macros = food_macros_for_servings(ing.food, ing.servings) if ing.food else Macros()
     return {
         "id": ing.id,
         "food_id": ing.food_id,
         "food_name": ing.food.name if ing.food else "(deleted)",
-        "grams": ing.grams,
+        "servings": ing.servings,
+        "serving_label": ing.food.serving_label if ing.food else None,
         "macros": macros.rounded(),
     }
 

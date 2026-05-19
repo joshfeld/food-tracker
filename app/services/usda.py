@@ -1,7 +1,17 @@
 """USDA FoodData Central API client.
 
-Normalizes both Foundation/SR-Legacy foods (already per-100g) and Branded foods
-(per-serving) into a common per-100g representation.
+Normalizes USDA's different data types into a serving-natural representation:
+each `UsdaFood` exposes per-serving macros along with the grams in that serving.
+
+- **Foundation / SR Legacy / Survey**: USDA reports macros per 100 g and has no
+  retail serving size. We default to `serving_grams = 100` and store the
+  per-100g values as the per-serving values.
+- **Branded**: USDA reports macros per the product's labeled serving (e.g.,
+  170 g of yogurt) along with `servingSize` + `servingSizeUnit`. When the unit
+  is grams, we use that as `serving_grams` and store the per-serving macros
+  directly. When the unit is not grams (e.g., fl oz), we can't safely convert,
+  so we fall back to the 100 g default — leaving the macros as USDA reported
+  them, which the user can rescale by editing the food.
 """
 from __future__ import annotations
 
@@ -27,40 +37,32 @@ class UsdaFood:
     fdc_id: int
     name: str
     brand: str | None
-    kcal_per_100g: float
-    fat_per_100g: float
-    carbs_per_100g: float
-    protein_per_100g: float
-    sugar_per_100g: float
+    kcal_per_serving: float
+    fat_per_serving: float
+    carbs_per_serving: float
+    protein_per_serving: float
+    sugar_per_serving: float
+    serving_grams: float
+    serving_label: str | None
 
 
-def _gram_factor(serving_size: float | None, serving_unit: str | None) -> float | None:
-    """Return multiplier such that (per-serving value) * factor = per-100g value.
-
-    For 50g serving: factor = 100/50 = 2.0
-    Returns None if we can't convert (non-gram units like fl oz).
-    """
+def _serving_grams(serving_size: float | None, serving_unit: str | None) -> float | None:
+    """Return the gram weight of one serving, or None if the unit isn't grams."""
     if not serving_size or serving_size <= 0:
         return None
     unit = (serving_unit or "").strip().lower()
     if unit in {"g", "gram", "grams"}:
-        return 100.0 / serving_size
+        return float(serving_size)
     return None
 
 
 def _extract_nutrients(food_json: dict[str, Any]) -> dict[str, float]:
-    """Pull the 5 macros out of a FoodData Central food detail payload.
-
-    Handles both schemas:
-    - Foundation / SR Legacy: foodNutrients[].nutrient.number, .amount (per 100g)
-    - Branded: foodNutrients[].nutrient.number, .amount (per serving)
-    - Survey: labelNutrients (rare)
-    """
+    """Pull the 5 macros out of a FoodData Central food payload (detail or search)."""
     out: dict[str, float] = {}
     for n in food_json.get("foodNutrients") or []:
         number = None
         amount = None
-        # SR / Foundation / Branded shape
+        # SR / Foundation / Branded detail shape
         nutrient = n.get("nutrient")
         if isinstance(nutrient, dict):
             number = str(nutrient.get("number") or "")
@@ -78,46 +80,60 @@ def _extract_nutrients(food_json: dict[str, Any]) -> dict[str, float]:
     return out
 
 
-def _normalize_detail(food_json: dict[str, Any]) -> UsdaFood:
+def _build(food_json: dict[str, Any], raw: dict[str, float]) -> UsdaFood:
+    """Build a UsdaFood from raw nutrient values + the JSON's serving metadata.
+
+    `raw` is expected to be in serving-natural form: for Branded foods these are
+    per the product's labeled serving; for non-Branded these are per 100 g.
+    """
     fdc_id = int(food_json["fdcId"])
     name = food_json.get("description") or food_json.get("lowercaseDescription") or "Unknown"
     brand = food_json.get("brandOwner") or food_json.get("brandName")
     data_type = food_json.get("dataType", "")
 
-    raw = _extract_nutrients(food_json)
-
-    # Decide whether values are per-100g or per-serving
-    factor = 1.0
+    serving_grams: float = 100.0
+    serving_label: str | None = None
     if data_type == "Branded":
-        f = _gram_factor(food_json.get("servingSize"), food_json.get("servingSizeUnit"))
-        if f is not None:
-            factor = f
+        size = _serving_grams(food_json.get("servingSize"), food_json.get("servingSizeUnit"))
+        if size is not None:
+            serving_grams = size
+            household = food_json.get("householdServingFullText")
+            serving_label = household.strip() if isinstance(household, str) and household.strip() else f"{size:g} g"
 
     return UsdaFood(
         fdc_id=fdc_id,
         name=name,
         brand=brand,
-        kcal_per_100g=raw.get(NUTRIENT_KCAL, 0.0) * factor,
-        fat_per_100g=raw.get(NUTRIENT_FAT, 0.0) * factor,
-        carbs_per_100g=raw.get(NUTRIENT_CARBS, 0.0) * factor,
-        protein_per_100g=raw.get(NUTRIENT_PROTEIN, 0.0) * factor,
-        sugar_per_100g=raw.get(NUTRIENT_SUGAR, 0.0) * factor,
+        kcal_per_serving=raw.get(NUTRIENT_KCAL, 0.0),
+        fat_per_serving=raw.get(NUTRIENT_FAT, 0.0),
+        carbs_per_serving=raw.get(NUTRIENT_CARBS, 0.0),
+        protein_per_serving=raw.get(NUTRIENT_PROTEIN, 0.0),
+        sugar_per_serving=raw.get(NUTRIENT_SUGAR, 0.0),
+        serving_grams=serving_grams,
+        serving_label=serving_label,
     )
+
+
+def _normalize_detail(food_json: dict[str, Any]) -> UsdaFood:
+    """Parse a /food/{id} payload."""
+    return _build(food_json, _extract_nutrients(food_json))
 
 
 def _normalize_search_hit(hit: dict[str, Any]) -> UsdaFood:
-    """Search results already give per-100g values via foodNutrients[].value."""
+    """Parse a /foods/search hit.
+
+    Search hits report macros per 100 g for both Branded and non-Branded foods
+    (USDA documents this), so for Branded items we need to scale up to the
+    labeled serving size before building.
+    """
     raw = _extract_nutrients(hit)
-    return UsdaFood(
-        fdc_id=int(hit["fdcId"]),
-        name=hit.get("description") or "Unknown",
-        brand=hit.get("brandOwner") or hit.get("brandName"),
-        kcal_per_100g=raw.get(NUTRIENT_KCAL, 0.0),
-        fat_per_100g=raw.get(NUTRIENT_FAT, 0.0),
-        carbs_per_100g=raw.get(NUTRIENT_CARBS, 0.0),
-        protein_per_100g=raw.get(NUTRIENT_PROTEIN, 0.0),
-        sugar_per_100g=raw.get(NUTRIENT_SUGAR, 0.0),
-    )
+    data_type = hit.get("dataType", "")
+    if data_type == "Branded":
+        size = _serving_grams(hit.get("servingSize"), hit.get("servingSizeUnit"))
+        if size is not None and size > 0:
+            scale = size / 100.0
+            raw = {k: v * scale for k, v in raw.items()}
+    return _build(hit, raw)
 
 
 class UsdaClient:
