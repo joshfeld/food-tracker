@@ -8,6 +8,7 @@
       <th>kcal/serving</th>
       <th>F/C/P/S per serving</th>
       <th>Source</th>
+      <th>Log</th>
       <th></th>
     </tr>
   </thead>
@@ -30,6 +31,9 @@
       <td>{{ f.kcal_per_serving|round(1) }}</td>
       <td><small>{{ f.fat_per_serving|round(1) }} / {{ f.carbs_per_serving|round(1) }} / {{ f.protein_per_serving|round(1) }} / {{ f.sugar_per_serving|round(1) }}</small></td>
       <td><small>{{ f.source.value }}</small></td>
+      <td class="log-cell">
+        {% include "partials/food_log_button.html" %}
+      </td>
       <td>
         <a href="/foods/{{ f.id }}/edit" role="button" class="secondary outline small">Edit</a>
         <form method="post" action="/foods/{{ f.id }}/delete" onsubmit="return confirm('Delete {{ f.name }}?')" style="display:inline">

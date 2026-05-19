@@ -67,6 +67,29 @@ def create_log(
     return RedirectResponse(target, status_code=303)
 
 
+@router.post("/log/{entry_id}")
+def update_log(
+    entry_id: int,
+    request: Request,
+    quantity: float = Form(...),
+    session: Session = Depends(get_session),
+):
+    entry = session.get(LogEntry, entry_id)
+    if not entry:
+        raise HTTPException(404)
+    if quantity <= 0:
+        raise HTTPException(400, "Servings must be positive")
+    entry.quantity = quantity
+    session.add(entry)
+    session.commit()
+    target = f"/day/{entry.date.isoformat()}"
+    if is_htmx(request):
+        response = HTMLResponse("")
+        response.headers["HX-Redirect"] = target
+        return response
+    return RedirectResponse(target, status_code=303)
+
+
 @router.post("/log/{entry_id}/delete")
 def delete_log(
     entry_id: int,

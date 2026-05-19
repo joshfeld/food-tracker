@@ -1,12 +1,14 @@
 from __future__ import annotations
 
+from datetime import date as date_cls
+
 from fastapi import APIRouter, Depends, Form, HTTPException, Query, Request
 from fastapi.responses import HTMLResponse, RedirectResponse
 from sqlmodel import Session, or_, select
 
 from app.db import get_session
-from app.deps import is_htmx, templates
-from app.models import Food, FoodSource
+from app.deps import is_htmx, templates, today_local
+from app.models import Food, FoodSource, LogEntry, LogKind, MealType
 from app.services.usda import UsdaClient
 
 router = APIRouter()
@@ -203,6 +205,61 @@ async def import_usda(fdc_id: int, request: Request, session: Session = Depends(
             {"request": request, "food": existing},
         )
     return RedirectResponse("/foods", status_code=303)
+
+
+# ---- Quick-log from the Foods page ----
+
+
+def _get_food_or_404(session: Session, food_id: int) -> Food:
+    food = session.get(Food, food_id)
+    if not food:
+        raise HTTPException(404)
+    return food
+
+
+@router.get("/foods/{food_id}/log-button", response_class=HTMLResponse)
+def food_log_button(food_id: int, request: Request, session: Session = Depends(get_session)):
+    food = _get_food_or_404(session, food_id)
+    return templates.TemplateResponse(
+        "partials/food_log_button.html", {"request": request, "f": food}
+    )
+
+
+@router.get("/foods/{food_id}/log-form", response_class=HTMLResponse)
+def food_log_form(food_id: int, request: Request, session: Session = Depends(get_session)):
+    food = _get_food_or_404(session, food_id)
+    return templates.TemplateResponse(
+        "partials/food_log_form.html",
+        {"request": request, "f": food, "today": today_local()},
+    )
+
+
+@router.post("/foods/{food_id}/log", response_class=HTMLResponse)
+def food_log_create(
+    food_id: int,
+    request: Request,
+    date: date_cls = Form(...),
+    meal_type: MealType = Form(...),
+    quantity: float = Form(...),
+    session: Session = Depends(get_session),
+):
+    food = _get_food_or_404(session, food_id)
+    if quantity <= 0:
+        raise HTTPException(400, "Servings must be positive")
+    entry = LogEntry(
+        date=date,
+        meal_type=meal_type,
+        kind=LogKind.food,
+        food_id=food.id,
+        quantity=quantity,
+    )
+    session.add(entry)
+    session.commit()
+    session.refresh(entry)
+    return templates.TemplateResponse(
+        "partials/food_log_added.html",
+        {"request": request, "f": food, "entry": entry, "meal_type": meal_type},
+    )
 
 
 # ---- JSON helpers (used by HTMX pickers) ----

@@ -2,39 +2,45 @@
 {% block title %}History · Food Tracker{% endblock %}
 {% block content %}
 <header class="page-header">
-  <h2>History ({{ start }} → {{ end }})</h2>
-  <nav>
-    <a href="/history?range=week" role="button" class="{% if range != 'week' %}outline{% endif %}">Week</a>
-    <a href="/history?range=month" role="button" class="{% if range != 'month' %}outline{% endif %}">Month</a>
+  <h2>{{ month_label }}</h2>
+  <nav class="month-nav">
+    <a href="/history?month={{ prev_month }}" role="button" class="outline">&larr;</a>
+    {% if not showing_current_month %}
+    <a href="/history?month={{ this_month }}" role="button" class="outline">This month</a>
+    {% endif %}
+    <a href="/history?month={{ next_month }}" role="button" class="outline">&rarr;</a>
   </nav>
 </header>
 
-<div class="chart">
-  {% for row in rows %}
-  {% set h = (row.totals.kcal / max_kcal * 100)|round(1) %}
-  <a class="bar" href="/day/{{ row.date.isoformat() }}" title="{{ row.date }}: {{ row.totals.kcal }} kcal">
-    <span class="fill" style="height:{{ h }}%"></span>
-    <small>{{ row.date.strftime('%a') }}</small>
-  </a>
+<article class="calendar-summary">
+  <div><strong>{{ month_kcal_total }}</strong> <small>kcal total</small></div>
+  <div><strong>{{ avg_kcal }}</strong> <small>kcal/day avg</small></div>
+  <div><strong>{{ days_logged }}</strong> <small>days logged</small></div>
+</article>
+
+<div class="calendar">
+  {% for name in weekday_names %}
+  <div class="calendar-weekday">{{ name }}</div>
+  {% endfor %}
+  {% for week in weeks %}
+    {% for day in week %}
+    <a class="calendar-day{% if not day.in_month %} out-month{% endif %}{% if day.is_today %} today{% endif %}{% if day.kcal %} logged{% endif %}"
+       href="/day/{{ day.date.isoformat() }}">
+      <div class="day-num">{{ day.date.day }}</div>
+      {% if day.kcal %}
+      <div class="day-kcal">
+        <strong>{{ day.kcal }}</strong><small> kcal</small>
+        {%- if day.target_kcal %}<br><small class="muted">/ {{ day.target_kcal }}</small>{% endif -%}
+      </div>
+      {% if day.pct is not none %}
+      <div class="day-bar" aria-label="{{ day.pct }}% of target">
+        <span style="width: {{ day.pct if day.pct < 100 else 100 }}%"
+              class="{% if day.pct > 110 %}over{% elif day.pct < 70 %}under{% else %}ok{% endif %}"></span>
+      </div>
+      {% endif %}
+      {% endif %}
+    </a>
+    {% endfor %}
   {% endfor %}
 </div>
-
-<table>
-  <thead>
-    <tr><th>Date</th><th>kcal</th><th>Target</th><th>Fat</th><th>Carbs</th><th>Protein</th><th>Sugar</th></tr>
-  </thead>
-  <tbody>
-    {% for row in rows %}
-    <tr>
-      <td><a href="/day/{{ row.date.isoformat() }}">{{ row.date }}</a></td>
-      <td>{{ row.totals.kcal }}</td>
-      <td>{% if row.target_kcal %}{{ row.target_kcal }}{% else %}—{% endif %}</td>
-      <td>{{ row.totals.fat }}</td>
-      <td>{{ row.totals.carbs }}</td>
-      <td>{{ row.totals.protein }}</td>
-      <td>{{ row.totals.sugar }}</td>
-    </tr>
-    {% endfor %}
-  </tbody>
-</table>
 {% endblock %}

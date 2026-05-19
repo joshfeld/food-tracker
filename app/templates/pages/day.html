@@ -24,10 +24,14 @@
       <tr>
         <td>{{ e.name }}</td>
         <td>
-          <small>
-            {{ "%g"|format(e.quantity) }} serving{% if e.quantity != 1 %}s{% endif %}
-            {%- if e.serving_label %} <span class="muted">({{ e.serving_label }})</span>{% endif %}
-          </small>
+          <form method="post" action="/log/{{ e.id }}" hx-post="/log/{{ e.id }}" class="inline-edit">
+            <input type="number" name="quantity" step="0.1" min="0.1" value="{{ "%g"|format(e.quantity) }}" aria-label="Servings">
+            <small>
+              serving{% if e.quantity != 1 %}s{% endif %}
+              {%- if e.serving_label %} <span class="muted">({{ e.serving_label }})</span>{% endif %}
+            </small>
+            <button type="submit" class="outline small" title="Save">✓</button>
+          </form>
         </td>
         <td><small>{{ e.macros.kcal }} kcal</small></td>
         <td>

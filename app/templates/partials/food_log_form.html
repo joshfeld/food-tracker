@@ -1,0 +1,24 @@
+<form
+  hx-post="/foods/{{ f.id }}/log"
+  hx-target="closest .log-cell"
+  hx-swap="innerHTML"
+  class="food-log-form"
+>
+  <input type="date" name="date" value="{{ today.isoformat() }}" aria-label="Date">
+  <select name="meal_type" aria-label="Meal">
+    <option value="breakfast">Breakfast</option>
+    <option value="lunch">Lunch</option>
+    <option value="dinner">Dinner</option>
+    <option value="snack">Snack</option>
+  </select>
+  <input type="number" name="quantity" step="0.1" min="0.1" value="1" aria-label="Servings">
+  <button type="submit" class="small">Add</button>
+  <button
+    type="button"
+    class="secondary outline small"
+    hx-get="/foods/{{ f.id }}/log-button"
+    hx-target="closest .log-cell"
+    hx-swap="innerHTML">
+    Cancel
+  </button>
+</form>

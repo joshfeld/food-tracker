@@ -60,7 +60,105 @@ def test_create_and_log_food(client):
     r = client.get(f"/day/{today.isoformat()}")
     assert "Medium apple" in r.text
     assert "190" in r.text  # 2 servings * 95 kcal
-    assert "2 servings" in r.text
+    assert 'value="2"' in r.text  # inline edit input prefilled to the logged quantity
+    assert "servings" in r.text
+
+
+def test_quick_log_from_foods_page(client):
+    client.post(
+        "/foods",
+        data={
+            "name": "Banana",
+            "kcal_per_serving": 105,
+            "fat_per_serving": 0.4,
+            "carbs_per_serving": 27,
+            "protein_per_serving": 1.3,
+            "sugar_per_serving": 14,
+        },
+    )
+    food = next(f for f in client.get("/api/foods").json() if f["name"] == "Banana")
+    today = date.today()
+
+    # The foods page has a quick-log button in each row
+    foods_page = client.get("/foods").text
+    assert f"/foods/{food['id']}/log-form" in foods_page
+
+    # Fetch the inline form partial
+    form = client.get(f"/foods/{food['id']}/log-form").text
+    assert "Breakfast" in form
+    assert f"/foods/{food['id']}/log" in form
+
+    # Submit the form → returns the "added" confirmation partial
+    r = client.post(
+        f"/foods/{food['id']}/log",
+        data={"date": today.isoformat(), "meal_type": "breakfast", "quantity": 2},
+    )
+    assert r.status_code == 200
+    assert "Added to Breakfast" in r.text
+    assert f"/foods/{food['id']}/log-form" in r.text  # "+ Log another" reopens
+
+    # The day view shows the new entry (2 servings * 105 = 210 kcal)
+    day_html = client.get(f"/day/{today.isoformat()}").text
+    assert "Banana" in day_html
+    assert "210" in day_html
+
+
+def test_edit_log_quantity(client):
+    client.post(
+        "/foods",
+        data={
+            "name": "Snack bar",
+            "kcal_per_serving": 100,
+            "fat_per_serving": 0,
+            "carbs_per_serving": 0,
+            "protein_per_serving": 0,
+            "sugar_per_serving": 0,
+        },
+    )
+    food = next(f for f in client.get("/api/foods").json() if f["name"] == "Snack bar")
+
+    today = date.today()
+    client.post(
+        "/log",
+        data={
+            "date": today.isoformat(),
+            "meal_type": "breakfast",
+            "item": f"f:{food['id']}",
+            "quantity": 1,
+        },
+    )
+    # Find the entry id from the day view's inline edit form action
+    page = client.get(f"/day/{today.isoformat()}").text
+    import re
+    match = re.search(r'action="/log/(\d+)"', page)
+    assert match, "Inline edit form not rendered"
+    entry_id = int(match.group(1))
+
+    # Bump to 2.5 servings
+    r = client.post(f"/log/{entry_id}", data={"quantity": 2.5}, follow_redirects=False)
+    assert r.status_code == 303
+    page = client.get(f"/day/{today.isoformat()}").text
+    assert "250" in page  # 2.5 * 100 kcal
+    # Form shows the new value
+    assert 'value="2.5"' in page
+
+
+def test_edit_log_rejects_zero(client):
+    client.post(
+        "/foods",
+        data={"name": "X", "kcal_per_serving": 1, "fat_per_serving": 0, "carbs_per_serving": 0, "protein_per_serving": 0, "sugar_per_serving": 0},
+    )
+    food = client.get("/api/foods").json()[0]
+    today = date.today()
+    client.post(
+        "/log",
+        data={"date": today.isoformat(), "meal_type": "lunch", "item": f"f:{food['id']}", "quantity": 1},
+    )
+    import re
+    page = client.get(f"/day/{today.isoformat()}").text
+    entry_id = int(re.search(r'action="/log/(\d+)"', page).group(1))
+    r = client.post(f"/log/{entry_id}", data={"quantity": 0})
+    assert r.status_code == 400
 
 
 def test_log_rejects_invalid_item(client):
