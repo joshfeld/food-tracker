@@ -18,33 +18,27 @@
     </small>
   </header>
   {% if meal.entries %}
-  <table>
-    <tbody>
-      {% for e in meal.entries %}
-      <tr>
-        <td>{{ e.name }}</td>
-        <td>
-          <form method="post" action="/log/{{ e.id }}" hx-post="/log/{{ e.id }}" class="inline-edit">
-            <input type="number" name="quantity" step="0.1" min="0.1" value="{{ "%g"|format(e.quantity) }}" aria-label="Servings">
-            <small>
-              serving{% if e.quantity != 1 %}s{% endif %}
-              {%- if e.serving_label %} <span class="muted">({{ e.serving_label }})</span>{% endif %}
-            </small>
-            <button type="submit" class="outline small" title="Save">✓</button>
-          </form>
-        </td>
-        <td><small>{{ e.macros.kcal }} kcal</small></td>
-        <td>
-          <form method="post" action="/log/{{ e.id }}/delete" hx-post="/log/{{ e.id }}/delete" hx-confirm="Remove this entry?">
-            <button type="submit" class="secondary outline small">✕</button>
-          </form>
-        </td>
-      </tr>
-      {% endfor %}
-    </tbody>
-  </table>
+  <ul class="meal-entries">
+    {% for e in meal.entries %}
+    <li class="meal-entry">
+      <span class="entry-name">{{ e.name }}</span>
+      <form method="post" action="/log/{{ e.id }}" hx-post="/log/{{ e.id }}" class="entry-edit">
+        <input type="number" name="quantity" step="0.1" min="0.1" value="{{ "%g"|format(e.quantity) }}" aria-label="Servings">
+        <span class="entry-unit">
+          serving{% if e.quantity != 1 %}s{% endif %}
+          {%- if e.serving_label %} <span class="muted">({{ e.serving_label }})</span>{% endif %}
+        </span>
+        <button type="submit" class="btn-icon outline" title="Save">✓</button>
+      </form>
+      <span class="entry-kcal">{{ e.macros.kcal }} kcal</span>
+      <form method="post" action="/log/{{ e.id }}/delete" hx-post="/log/{{ e.id }}/delete" hx-confirm="Remove this entry?" class="entry-delete">
+        <button type="submit" class="btn-icon danger outline" title="Remove">✕</button>
+      </form>
+    </li>
+    {% endfor %}
+  </ul>
   {% else %}
-  <p><small>Nothing logged yet.</small></p>
+  <p class="meal-empty"><small>Nothing logged yet.</small></p>
   {% endif %}
 
   <details>

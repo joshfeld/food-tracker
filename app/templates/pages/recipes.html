@@ -3,9 +3,9 @@
 {% block content %}
 <header class="page-header">
   <h2>Recipes</h2>
-  <form method="post" action="/recipes/new" style="display:inline">
+  <div class="actions">
     <a href="/recipes/new" role="button">+ New recipe</a>
-  </form>
+  </div>
 </header>
 
 {% if recipes %}
@@ -21,10 +21,12 @@
       <td>{{ r.servings }}</td>
       <td><small>{{ r.per_serving.kcal }} kcal · F {{ r.per_serving.fat }}g · C {{ r.per_serving.carbs }}g · P {{ r.per_serving.protein }}g · S {{ r.per_serving.sugar }}g</small></td>
       <td>
-        <a href="/recipes/{{ r.id }}/edit" role="button" class="outline small">Edit</a>
-        <form method="post" action="/recipes/{{ r.id }}/delete" onsubmit="return confirm('Delete {{ r.name }}?')" style="display:inline">
-          <button type="submit" class="contrast outline small">Delete</button>
-        </form>
+        <div class="row-actions">
+          <a href="/recipes/{{ r.id }}/edit" role="button" class="secondary outline small">Edit</a>
+          <form method="post" action="/recipes/{{ r.id }}/delete" onsubmit="return confirm('Delete {{ r.name }}?')">
+            <button type="submit" class="danger outline small">Delete</button>
+          </form>
+        </div>
       </td>
     </tr>
     {% endfor %}

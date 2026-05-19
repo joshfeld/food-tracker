@@ -35,10 +35,12 @@
         {% include "partials/food_log_button.html" %}
       </td>
       <td>
-        <a href="/foods/{{ f.id }}/edit" role="button" class="secondary outline small">Edit</a>
-        <form method="post" action="/foods/{{ f.id }}/delete" onsubmit="return confirm('Delete {{ f.name }}?')" style="display:inline">
-          <button type="submit" class="contrast outline small">Delete</button>
-        </form>
+        <div class="row-actions">
+          <a href="/foods/{{ f.id }}/edit" role="button" class="secondary outline small">Edit</a>
+          <form method="post" action="/foods/{{ f.id }}/delete" onsubmit="return confirm('Delete {{ f.name }}?')">
+            <button type="submit" class="danger outline small">Delete</button>
+          </form>
+        </div>
       </td>
     </tr>
     {% endfor %}

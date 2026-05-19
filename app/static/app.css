@@ -1,6 +1,10 @@
 :root {
   --pico-form-element-spacing-vertical: 0.4rem;
   --pico-form-element-spacing-horizontal: 0.6rem;
+  --ft-danger: #d94c44;
+  --ft-danger-hover: #b8362f;
+  --ft-radius: 0.45rem;
+  --ft-shadow-sm: 0 1px 2px rgba(0,0,0,0.05);
 }
 
 nav .brand { text-decoration: none; }
@@ -10,16 +14,47 @@ nav .brand { text-decoration: none; }
   align-items: center;
   justify-content: space-between;
   gap: 1rem;
-  margin-bottom: 1rem;
+  margin: 0 0 1.4rem;
+  padding-bottom: 0.85rem;
+  border-bottom: 1px solid var(--pico-muted-border-color);
+}
+.page-header h2 {
+  margin: 0;
+  font-size: 1.55rem;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+}
+.page-header > nav,
+.page-header .actions {
+  display: flex;
+  gap: 0.4rem;
+  align-items: center;
 }
 
 .day-header {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  margin-bottom: 1rem;
+  margin: 0 0 1.4rem;
+  padding-bottom: 0.85rem;
+  border-bottom: 1px solid var(--pico-muted-border-color);
 }
-.day-header h2 { margin: 0; }
+.day-header h2 {
+  margin: 0;
+  font-size: 1.55rem;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+}
+.day-header a {
+  text-decoration: none;
+  font-size: 0.9rem;
+  padding: 0.3rem 0.6rem;
+  border-radius: var(--ft-radius);
+  transition: background 0.1s;
+}
+.day-header a:hover {
+  background: var(--pico-card-sectioning-background-color, rgba(0,0,0,0.04));
+}
 
 .totals { padding: 0.75rem 1rem; }
 .totals progress { margin: 0.1rem 0 0.4rem; }
@@ -30,11 +65,74 @@ nav .brand { text-decoration: none; }
   font-size: 0.9rem;
 }
 
-.meal { padding: 0.5rem 1rem; margin-bottom: 0.75rem; }
-.meal header { display: flex; justify-content: space-between; align-items: center; }
-.meal-total { color: var(--pico-muted-color); }
-.meal table { margin-bottom: 0.5rem; }
-.meal td { padding: 0.25rem 0.5rem; }
+.meal { padding: 0.7rem 1rem; margin-bottom: 0.75rem; }
+.meal > header {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  margin-bottom: 0.4rem;
+}
+.meal-total { color: var(--pico-muted-color); font-size: 0.85rem; }
+.meal-empty { margin: 0.3rem 0 0.4rem; color: var(--pico-muted-color); }
+
+.meal-entries {
+  list-style: none;
+  padding: 0;
+  margin: 0 0 0.4rem;
+}
+.meal-entry {
+  display: flex;
+  align-items: center;
+  gap: 0.8rem;
+  padding: 0.45rem 0.55rem;
+  border-radius: var(--ft-radius);
+}
+.meal-entry:hover {
+  background: var(--pico-card-sectioning-background-color, rgba(127,127,127,0.07));
+}
+.meal-entry + .meal-entry {
+  border-top: 1px solid var(--pico-muted-border-color, rgba(127,127,127,0.15));
+}
+.entry-name { flex: 1; min-width: 0; }
+.entry-edit {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  margin: 0;
+  flex-shrink: 0;
+}
+.entry-edit input[type=number] {
+  width: 4.5rem;
+  margin: 0;
+  padding: 0.25rem 0.45rem;
+  font-size: 0.85rem;
+}
+.entry-edit button { margin: 0; }
+.entry-unit {
+  font-size: 0.82rem;
+  color: var(--pico-muted-color);
+  white-space: nowrap;
+}
+.entry-kcal {
+  min-width: 5rem;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+  font-size: 0.9rem;
+  color: var(--pico-muted-color);
+  flex-shrink: 0;
+}
+.entry-delete {
+  display: inline-flex;
+  align-items: center;
+  margin: 0;
+  flex-shrink: 0;
+}
+
+@media (max-width: 600px) {
+  .meal-entry { flex-wrap: wrap; column-gap: 0.6rem; row-gap: 0.4rem; }
+  .entry-name { flex-basis: 100%; }
+  .entry-kcal { min-width: 3.5rem; }
+}
 
 .add-form fieldset { display: flex; gap: 1rem; margin-bottom: 0.4rem; }
 .add-form .grid, .add-form .food-picker, .add-form .recipe-picker {
@@ -52,16 +150,87 @@ nav .brand { text-decoration: none; }
 }
 .filter-bar input[type=search] { flex: 1; margin: 0; }
 
+/* Compact button modifier */
 button.small, [role=button].small {
-  padding: 0.25rem 0.6rem;
-  font-size: 0.85rem;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  vertical-align: middle;
+  gap: 0.25rem;
+  height: 2rem;
+  padding: 0 0.75rem;
+  margin: 0;
+  font-size: 0.82rem;
+  font-weight: 500;
+  line-height: 1;
+  border-radius: var(--ft-radius);
+  letter-spacing: 0;
+  white-space: nowrap;
+  box-shadow: var(--ft-shadow-sm);
+  box-sizing: border-box;
+}
+button.small:hover, [role=button].small:hover { box-shadow: 0 2px 4px rgba(0,0,0,0.07); }
+
+/* Square icon-only button (for ✕, ✓, ★, ☆) */
+button.btn-icon, [role=button].btn-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  vertical-align: middle;
+  width: 2rem;
+  height: 2rem;
+  padding: 0;
+  margin: 0;
+  font-size: 0.95rem;
+  line-height: 1;
+  border-radius: var(--ft-radius);
+  box-sizing: border-box;
 }
 
-.favorite-btn {
-  padding: 0.15rem 0.5rem;
-  font-size: 1rem;
-  line-height: 1;
+/* Destructive action (filled red) */
+button.danger, [role=button].danger {
+  background: var(--ft-danger);
+  border-color: var(--ft-danger);
+  color: #fff;
 }
+button.danger:hover, [role=button].danger:hover {
+  background: var(--ft-danger-hover);
+  border-color: var(--ft-danger-hover);
+  color: #fff;
+}
+
+/* Destructive ghost (outline red, fills on hover) */
+button.danger.outline, [role=button].danger.outline {
+  background: transparent;
+  border-color: var(--ft-danger);
+  color: var(--ft-danger);
+}
+button.danger.outline:hover, [role=button].danger.outline:hover {
+  background: var(--ft-danger);
+  color: #fff;
+}
+
+/* Star toggle button — flat, no border, gold when active */
+.favorite-btn {
+  background: transparent;
+  border: 1px solid transparent;
+  color: var(--pico-muted-color);
+  cursor: pointer;
+}
+.favorite-btn:hover {
+  background: var(--pico-card-sectioning-background-color, rgba(0,0,0,0.04));
+  color: #d4a017;
+}
+.favorite-btn.is-favorite { color: #d4a017; }
+
+/* Group of action buttons in a table row */
+.row-actions {
+  display: inline-flex;
+  gap: 0.4rem;
+  align-items: center;
+}
+.row-actions form, .log-cell form { margin: 0; display: inline-flex; }
+.log-cell, td:has(> .row-actions) { vertical-align: middle; white-space: nowrap; }
 
 .error { color: var(--pico-color-red-500, #c0392b); }
 
@@ -154,6 +323,7 @@ button.small, [role=button].small {
   font-size: 0.85rem;
 }
 .inline-edit button { margin: 0; }
+.inline-edit small { white-space: nowrap; }
 
 .food-log-form {
   display: flex;
