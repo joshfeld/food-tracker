@@ -142,6 +142,45 @@ nav .brand { text-decoration: none; }
   align-items: end;
 }
 
+/* "+ Add to <meal>" disclosure — clearly a button, not a row */
+.meal > details { margin-top: 0.5rem; }
+.meal > details > summary {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  height: 2rem;
+  padding: 0 0.85rem;
+  background: rgba(16, 149, 193, 0.1);
+  color: var(--pico-primary, #1095c1);
+  border: 1px solid var(--pico-primary, #1095c1);
+  border-radius: var(--ft-radius);
+  font-size: 0.82rem;
+  font-weight: 600;
+  letter-spacing: 0.01em;
+  text-transform: uppercase;
+  cursor: pointer;
+  list-style: none;
+  user-select: none;
+  transition: background 0.12s, color 0.12s;
+}
+.meal > details > summary::-webkit-details-marker,
+.meal > details > summary::marker { display: none; content: ""; }
+.meal > details > summary:hover {
+  background: var(--pico-primary, #1095c1);
+  color: #fff;
+}
+.meal > details[open] > summary {
+  background: var(--pico-primary, #1095c1);
+  color: #fff;
+  margin-bottom: 0.7rem;
+}
+.meal > details > .add-form {
+  margin-top: 0.2rem;
+  padding: 0.7rem 0.85rem;
+  background: var(--pico-card-sectioning-background-color, rgba(127,127,127,0.06));
+  border-radius: var(--ft-radius);
+}
+
 .filter-bar {
   display: flex;
   gap: 1rem;
