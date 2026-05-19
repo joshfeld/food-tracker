@@ -1,0 +1,5 @@
+<form method="post" action="/foods/{{ f.id }}/favorite" hx-post="/foods/{{ f.id }}/favorite" hx-swap="outerHTML" style="display:inline">
+  <button type="submit" class="favorite-btn outline" aria-label="Toggle favorite">
+    {% if f.is_favorite %}★{% else %}☆{% endif %}
+  </button>
+</form>

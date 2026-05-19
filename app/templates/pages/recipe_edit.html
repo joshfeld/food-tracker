@@ -1,0 +1,62 @@
+{% extends "base.html" %}
+{% block title %}Edit {{ recipe.name }} · Food Tracker{% endblock %}
+{% block content %}
+<h2>Edit recipe</h2>
+
+<form method="post" action="/recipes/{{ recipe.id }}">
+  <label>
+    Name
+    <input type="text" name="name" value="{{ recipe.name }}" required>
+  </label>
+  <div class="grid">
+    <label>
+      Servings (yield)
+      <input type="number" name="servings" step="0.1" min="0.1" value="{{ recipe.servings }}">
+    </label>
+    <label style="align-self:end">
+      <input type="checkbox" name="is_favorite" value="true" {% if recipe.is_favorite %}checked{% endif %}>
+      ★ Favorite
+    </label>
+  </div>
+  <label>
+    Notes
+    <textarea name="notes" rows="2">{{ recipe.notes or '' }}</textarea>
+  </label>
+  <button type="submit">Save details</button>
+  <a href="/recipes" class="secondary">Back</a>
+</form>
+
+<hr>
+
+<h3>Ingredients</h3>
+<div id="recipe-body">
+  {% include "partials/recipe_body.html" %}
+</div>
+
+<form
+  hx-post="/recipes/{{ recipe.id }}/ingredients"
+  hx-target="#recipe-body"
+  hx-swap="innerHTML"
+  hx-on::after-request="if(event.detail.successful) this.reset()"
+  class="add-ingredient"
+>
+  <div class="grid">
+    <label>
+      Food
+      <select name="food_id" required>
+        <option value="">— pick a food —</option>
+        {% for f in foods %}
+        <option value="{{ f.id }}">{% if f.is_favorite %}★ {% endif %}{{ f.name }}{% if f.brand %} ({{ f.brand }}){% endif %}</option>
+        {% endfor %}
+      </select>
+    </label>
+    <label>
+      Grams
+      <input type="number" name="grams" step="0.1" min="0.1" required>
+    </label>
+    <label style="align-self:end">
+      <button type="submit">+ Add ingredient</button>
+    </label>
+  </div>
+</form>
+{% endblock %}

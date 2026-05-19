@@ -1,0 +1,118 @@
+import datetime as _dt
+from datetime import datetime, timezone
+from enum import Enum
+from typing import List, Optional
+
+from sqlalchemy import CheckConstraint, UniqueConstraint
+from sqlmodel import Field, Relationship, SQLModel
+
+
+def _utcnow() -> datetime:
+    return datetime.now(timezone.utc)
+
+
+class FoodSource(str, Enum):
+    custom = "custom"
+    usda = "usda"
+
+
+class MealType(str, Enum):
+    breakfast = "breakfast"
+    lunch = "lunch"
+    dinner = "dinner"
+    snack = "snack"
+
+
+class LogKind(str, Enum):
+    food = "food"
+    recipe = "recipe"
+
+
+class Food(SQLModel, table=True):
+    __tablename__ = "food"
+    __table_args__ = (UniqueConstraint("fdc_id", name="uq_food_fdc_id"),)
+
+    id: int | None = Field(default=None, primary_key=True)
+    name: str = Field(index=True, max_length=200)
+    brand: str | None = Field(default=None, max_length=200)
+    source: FoodSource = Field(default=FoodSource.custom)
+    fdc_id: int | None = Field(default=None, index=True)
+
+    # macros stored per 100 g
+    kcal_per_100g: float = 0.0
+    fat_per_100g: float = 0.0
+    carbs_per_100g: float = 0.0
+    protein_per_100g: float = 0.0
+    sugar_per_100g: float = 0.0
+
+    # optional single-serving conversion: e.g., "1 egg" = 50 g
+    serving_grams: float | None = None
+    serving_label: str | None = Field(default=None, max_length=80)
+
+    is_favorite: bool = Field(default=False, index=True)
+    created_at: datetime = Field(default_factory=_utcnow)
+
+
+class Recipe(SQLModel, table=True):
+    __tablename__ = "recipe"
+
+    id: int | None = Field(default=None, primary_key=True)
+    name: str = Field(index=True, max_length=200)
+    servings: float = Field(default=1.0)
+    notes: str | None = Field(default=None, max_length=2000)
+    is_favorite: bool = Field(default=False, index=True)
+    created_at: datetime = Field(default_factory=_utcnow)
+
+    ingredients: List["RecipeIngredient"] = Relationship(
+        back_populates="recipe",
+        sa_relationship_kwargs={"cascade": "all, delete-orphan"},
+    )
+
+
+class RecipeIngredient(SQLModel, table=True):
+    __tablename__ = "recipe_ingredient"
+
+    id: int | None = Field(default=None, primary_key=True)
+    recipe_id: int = Field(foreign_key="recipe.id", index=True)
+    food_id: int = Field(foreign_key="food.id", index=True)
+    grams: float
+
+    recipe: Recipe | None = Relationship(back_populates="ingredients")
+    food: Food | None = Relationship()
+
+
+class LogEntry(SQLModel, table=True):
+    __tablename__ = "log_entry"
+    __table_args__ = (
+        CheckConstraint(
+            "(kind = 'food' AND food_id IS NOT NULL AND recipe_id IS NULL) OR "
+            "(kind = 'recipe' AND recipe_id IS NOT NULL AND food_id IS NULL)",
+            name="ck_log_entry_kind_fk",
+        ),
+    )
+
+    id: int | None = Field(default=None, primary_key=True)
+    date: _dt.date = Field(index=True)
+    meal_type: MealType
+    kind: LogKind
+    food_id: int | None = Field(default=None, foreign_key="food.id")
+    recipe_id: int | None = Field(default=None, foreign_key="recipe.id")
+    quantity: float  # grams if kind=food, servings if kind=recipe
+    created_at: datetime = Field(default_factory=_utcnow)
+
+    food: Food | None = Relationship()
+    recipe: Recipe | None = Relationship()
+
+
+class DailyTarget(SQLModel, table=True):
+    __tablename__ = "daily_target"
+    __table_args__ = (UniqueConstraint("effective_from", name="uq_target_effective_from"),)
+
+    id: int | None = Field(default=None, primary_key=True)
+    effective_from: _dt.date = Field(index=True)
+    kcal: float
+    fat_g: float
+    carbs_g: float
+    protein_g: float
+    sugar_g: float
+    created_at: datetime = Field(default_factory=_utcnow)

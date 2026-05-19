@@ -1,0 +1,43 @@
+{% extends "base.html" %}
+{% block title %}Foods · Food Tracker{% endblock %}
+{% block content %}
+<header class="page-header">
+  <h2>Foods</h2>
+  <a href="/foods/new" role="button">+ New food</a>
+</header>
+
+<details>
+  <summary>Search USDA FoodData Central</summary>
+  <input
+    type="search"
+    name="q"
+    placeholder="Search USDA (e.g., chicken breast)"
+    hx-get="/foods/search-usda"
+    hx-trigger="keyup changed delay:400ms, search"
+    hx-target="#usda-results"
+  >
+  <div id="usda-results"></div>
+</details>
+
+<form class="filter-bar">
+  <input
+    type="search"
+    name="q"
+    value="{{ q }}"
+    placeholder="Filter your foods…"
+    hx-get="/foods"
+    hx-trigger="keyup changed delay:200ms"
+    hx-target="#food-list"
+    hx-include="[name=favorites]"
+  >
+  <label>
+    <input type="checkbox" name="favorites" value="1" {% if favorites_only %}checked{% endif %}
+           hx-get="/foods" hx-target="#food-list" hx-include="[name=q]">
+    ★ favorites only
+  </label>
+</form>
+
+<div id="food-list">
+  {% include "partials/food_rows.html" %}
+</div>
+{% endblock %}

@@ -1,0 +1,18 @@
+{
+  "totalHits": 1,
+  "foods": [
+    {
+      "fdcId": 171477,
+      "description": "Chicken, broiler or fryers, breast, skinless, boneless, meat only, cooked, braised",
+      "dataType": "SR Legacy",
+      "brandOwner": null,
+      "foodNutrients": [
+        {"nutrientNumber": "208", "value": 165.0},
+        {"nutrientNumber": "204", "value": 3.57},
+        {"nutrientNumber": "205", "value": 0.0},
+        {"nutrientNumber": "203", "value": 31.02},
+        {"nutrientNumber": "269", "value": 0.0}
+      ]
+    }
+  ]
+}

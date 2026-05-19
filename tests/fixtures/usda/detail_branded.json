@@ -1,0 +1,15 @@
+{
+  "fdcId": 2000000,
+  "description": "Greek Yogurt, Plain",
+  "dataType": "Branded",
+  "brandOwner": "Test Brand",
+  "servingSize": 170,
+  "servingSizeUnit": "g",
+  "foodNutrients": [
+    {"nutrient": {"number": "208"}, "amount": 100},
+    {"nutrient": {"number": "204"}, "amount": 0},
+    {"nutrient": {"number": "205"}, "amount": 6},
+    {"nutrient": {"number": "203"}, "amount": 17},
+    {"nutrient": {"number": "269"}, "amount": 6}
+  ]
+}

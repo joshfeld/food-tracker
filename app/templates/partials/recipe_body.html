@@ -1,0 +1,36 @@
+{% if recipe.ingredients %}
+<table>
+  <thead>
+    <tr><th>Food</th><th>Grams</th><th>kcal</th><th>F/C/P/S</th><th></th></tr>
+  </thead>
+  <tbody>
+    {% for ing in recipe.ingredients %}
+    <tr>
+      <td>{{ ing.food_name }}</td>
+      <td>{{ ing.grams }}</td>
+      <td>{{ ing.macros.kcal }}</td>
+      <td><small>{{ ing.macros.fat }} / {{ ing.macros.carbs }} / {{ ing.macros.protein }} / {{ ing.macros.sugar }}</small></td>
+      <td>
+        <form
+          hx-post="/recipes/{{ recipe.id }}/ingredients/{{ ing.id }}/delete"
+          hx-target="#recipe-body"
+          hx-swap="innerHTML"
+          style="display:inline"
+        >
+          <button type="submit" class="contrast outline small">✕</button>
+        </form>
+      </td>
+    </tr>
+    {% endfor %}
+  </tbody>
+</table>
+{% else %}
+<p><small>No ingredients yet.</small></p>
+{% endif %}
+
+<article class="totals">
+  <header><strong>Totals (whole recipe)</strong></header>
+  <p><small>{{ recipe.total.kcal }} kcal · F {{ recipe.total.fat }}g · C {{ recipe.total.carbs }}g · P {{ recipe.total.protein }}g · S {{ recipe.total.sugar }}g</small></p>
+  <header><strong>Per serving ({{ recipe.servings }} servings)</strong></header>
+  <p><strong>{{ recipe.per_serving.kcal }} kcal</strong> · F {{ recipe.per_serving.fat }}g · C {{ recipe.per_serving.carbs }}g · P {{ recipe.per_serving.protein }}g · S {{ recipe.per_serving.sugar }}g</p>
+</article>

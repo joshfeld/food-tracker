@@ -1,0 +1,38 @@
+{% if foods %}
+<table>
+  <thead>
+    <tr>
+      <th>★</th>
+      <th>Name</th>
+      <th>kcal/100g</th>
+      <th>Macros (F/C/P/S per 100g)</th>
+      <th>Source</th>
+      <th></th>
+    </tr>
+  </thead>
+  <tbody>
+    {% for f in foods %}
+    <tr>
+      <td>
+        {% include "partials/favorite_button.html" %}
+      </td>
+      <td>
+        <strong>{{ f.name }}</strong>
+        {% if f.brand %}<br><small>{{ f.brand }}</small>{% endif %}
+      </td>
+      <td>{{ f.kcal_per_100g|round(1) }}</td>
+      <td><small>{{ f.fat_per_100g|round(1) }} / {{ f.carbs_per_100g|round(1) }} / {{ f.protein_per_100g|round(1) }} / {{ f.sugar_per_100g|round(1) }}</small></td>
+      <td><small>{{ f.source.value }}</small></td>
+      <td>
+        <a href="/foods/{{ f.id }}/edit" role="button" class="secondary outline small">Edit</a>
+        <form method="post" action="/foods/{{ f.id }}/delete" onsubmit="return confirm('Delete {{ f.name }}?')" style="display:inline">
+          <button type="submit" class="contrast outline small">Delete</button>
+        </form>
+      </td>
+    </tr>
+    {% endfor %}
+  </tbody>
+</table>
+{% else %}
+<p><small>No foods yet. Click "+ New food" or search USDA above.</small></p>
+{% endif %}

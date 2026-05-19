@@ -1,0 +1,43 @@
+{% extends "base.html" %}
+{% block title %}{{ "Edit" if food else "New" }} food · Food Tracker{% endblock %}
+{% block content %}
+<h2>{{ "Edit food" if food else "New food" }}</h2>
+
+<form method="post" action="{% if food %}/foods/{{ food.id }}{% else %}/foods{% endif %}">
+  <div class="grid">
+    <label>
+      Name
+      <input type="text" name="name" required value="{{ food.name if food else '' }}">
+    </label>
+    <label>
+      Brand <small>(optional)</small>
+      <input type="text" name="brand" value="{{ food.brand or '' if food else '' }}">
+    </label>
+  </div>
+
+  <h4>Per 100 grams</h4>
+  <div class="grid">
+    <label>Calories <input type="number" name="kcal_per_100g" step="0.1" min="0" value="{{ food.kcal_per_100g if food else 0 }}"></label>
+    <label>Fat (g) <input type="number" name="fat_per_100g" step="0.1" min="0" value="{{ food.fat_per_100g if food else 0 }}"></label>
+    <label>Carbs (g) <input type="number" name="carbs_per_100g" step="0.1" min="0" value="{{ food.carbs_per_100g if food else 0 }}"></label>
+  </div>
+  <div class="grid">
+    <label>Protein (g) <input type="number" name="protein_per_100g" step="0.1" min="0" value="{{ food.protein_per_100g if food else 0 }}"></label>
+    <label>Sugar (g) <input type="number" name="sugar_per_100g" step="0.1" min="0" value="{{ food.sugar_per_100g if food else 0 }}"></label>
+  </div>
+
+  <h4>Single-serving conversion <small>(optional)</small></h4>
+  <div class="grid">
+    <label>Serving grams <input type="number" name="serving_grams" step="0.1" min="0" value="{{ food.serving_grams or '' if food else '' }}" placeholder="e.g., 50"></label>
+    <label>Serving label <input type="text" name="serving_label" value="{{ food.serving_label or '' if food else '' }}" placeholder="e.g., 1 egg"></label>
+  </div>
+
+  <label>
+    <input type="checkbox" name="is_favorite" value="true" {% if food and food.is_favorite %}checked{% endif %}>
+    ★ Mark as favorite
+  </label>
+
+  <button type="submit">Save</button>
+  <a href="/foods" class="secondary">Cancel</a>
+</form>
+{% endblock %}

@@ -1,0 +1,42 @@
+{% extends "base.html" %}
+{% block title %}Targets · Food Tracker{% endblock %}
+{% block content %}
+<h2>Daily macro targets</h2>
+<p><small>Each target applies from its <em>effective_from</em> date onward, until you set a new one. Past days keep the target that was active on that day.</small></p>
+
+<form method="post" action="/targets">
+  <label>
+    Effective from
+    <input type="date" name="effective_from" value="{{ today.isoformat() }}" required>
+  </label>
+  <div class="grid">
+    <label>Calories <input type="number" name="kcal" step="1" min="0" value="{{ current.kcal if current else 2000 }}" required></label>
+    <label>Fat (g) <input type="number" name="fat_g" step="1" min="0" value="{{ current.fat_g if current else 65 }}" required></label>
+    <label>Carbs (g) <input type="number" name="carbs_g" step="1" min="0" value="{{ current.carbs_g if current else 250 }}" required></label>
+  </div>
+  <div class="grid">
+    <label>Protein (g) <input type="number" name="protein_g" step="1" min="0" value="{{ current.protein_g if current else 150 }}" required></label>
+    <label>Sugar (g) <input type="number" name="sugar_g" step="1" min="0" value="{{ current.sugar_g if current else 50 }}" required></label>
+  </div>
+  <button type="submit">Save target</button>
+</form>
+
+{% if history %}
+<h3>History</h3>
+<table>
+  <thead><tr><th>From</th><th>kcal</th><th>Fat</th><th>Carbs</th><th>Protein</th><th>Sugar</th></tr></thead>
+  <tbody>
+    {% for t in history %}
+    <tr>
+      <td>{{ t.effective_from }}</td>
+      <td>{{ t.kcal }}</td>
+      <td>{{ t.fat_g }}</td>
+      <td>{{ t.carbs_g }}</td>
+      <td>{{ t.protein_g }}</td>
+      <td>{{ t.sugar_g }}</td>
+    </tr>
+    {% endfor %}
+  </tbody>
+</table>
+{% endif %}
+{% endblock %}

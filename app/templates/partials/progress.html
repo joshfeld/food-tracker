@@ -1,0 +1,29 @@
+<article class="totals">
+  <header><strong>Day totals</strong></header>
+  {% set macros = [
+    ('Calories', 'kcal', totals.kcal, target.kcal if target else None, 'kcal'),
+    ('Fat',      'fat', totals.fat, target.fat_g if target else None, 'g'),
+    ('Carbs',    'carbs', totals.carbs, target.carbs_g if target else None, 'g'),
+    ('Protein',  'protein', totals.protein, target.protein_g if target else None, 'g'),
+    ('Sugar',    'sugar', totals.sugar, target.sugar_g if target else None, 'g'),
+  ] %}
+  {% for label, key, value, goal, unit in macros %}
+  <div class="bar-row">
+    <div class="bar-label">
+      <span>{{ label }}</span>
+      <span>
+        <strong>{{ value }}</strong>{% if goal %} / {{ goal }}{% endif %} {{ unit }}
+      </span>
+    </div>
+    {% if goal %}
+    {% set pct = (value / goal * 100) if goal > 0 else 0 %}
+    <progress value="{{ value }}" max="{{ goal }}"></progress>
+    {% else %}
+    <progress></progress>
+    {% endif %}
+  </div>
+  {% endfor %}
+  {% if not target %}
+  <p><small>No target set. <a href="/targets">Set one →</a></small></p>
+  {% endif %}
+</article>

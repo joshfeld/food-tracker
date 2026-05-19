@@ -1,0 +1,99 @@
+{% extends "base.html" %}
+{% block title %}{{ day }} · Food Tracker{% endblock %}
+{% block content %}
+<header class="day-header">
+  <a href="/day/{{ prev_day.isoformat() }}" class="secondary">&larr; {{ prev_day }}</a>
+  <h2>{% if day == today %}Today{% else %}{{ day }}{% endif %}</h2>
+  <a href="/day/{{ next_day.isoformat() }}" class="secondary">{{ next_day }} &rarr;</a>
+</header>
+
+{% include "partials/progress.html" %}
+
+{% for meal in meals %}
+<article class="meal">
+  <header>
+    <strong>{{ meal.label }}</strong>
+    <small class="meal-total">
+      {{ meal.totals.kcal }} kcal · F {{ meal.totals.fat }}g · C {{ meal.totals.carbs }}g · P {{ meal.totals.protein }}g · S {{ meal.totals.sugar }}g
+    </small>
+  </header>
+  {% if meal.entries %}
+  <table>
+    <tbody>
+      {% for e in meal.entries %}
+      <tr>
+        <td>{{ e.name }}</td>
+        <td><small>{% if e.kind == 'food' %}{{ e.quantity }} g{% else %}{{ e.quantity }} serving{% if e.quantity != 1 %}s{% endif %}{% endif %}</small></td>
+        <td><small>{{ e.macros.kcal }} kcal</small></td>
+        <td>
+          <form method="post" action="/log/{{ e.id }}/delete" hx-post="/log/{{ e.id }}/delete" hx-confirm="Remove this entry?">
+            <button type="submit" class="secondary outline small">✕</button>
+          </form>
+        </td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  {% else %}
+  <p><small>Nothing logged yet.</small></p>
+  {% endif %}
+
+  <details>
+    <summary>+ Add to {{ meal.label }}</summary>
+    <form method="post" action="/log" class="add-form">
+      <input type="hidden" name="date" value="{{ day.isoformat() }}">
+      <input type="hidden" name="meal_type" value="{{ meal.type.value }}">
+      <fieldset>
+        <label>
+          <input type="radio" name="kind" value="food" checked onclick="toggleKind(this.form)">
+          Food
+        </label>
+        <label>
+          <input type="radio" name="kind" value="recipe" onclick="toggleKind(this.form)">
+          Recipe
+        </label>
+      </fieldset>
+      <div class="food-picker">
+        <select name="food_id">
+          <option value="">— pick a food —</option>
+          {% for f in foods %}
+          <option value="{{ f.id }}">{% if f.is_favorite %}★ {% endif %}{{ f.name }}{% if f.brand %} ({{ f.brand }}){% endif %}</option>
+          {% endfor %}
+        </select>
+        <input type="number" name="quantity" step="0.1" min="0" placeholder="grams" required>
+      </div>
+      <div class="recipe-picker" style="display:none">
+        <select name="recipe_id" disabled>
+          <option value="">— pick a recipe —</option>
+          {% for r in recipes %}
+          <option value="{{ r.id }}">{% if r.is_favorite %}★ {% endif %}{{ r.name }}</option>
+          {% endfor %}
+        </select>
+        <input type="number" name="quantity_servings" step="0.1" min="0" placeholder="servings" disabled>
+      </div>
+      <button type="submit">Add</button>
+    </form>
+  </details>
+</article>
+{% endfor %}
+
+<script>
+function toggleKind(form) {
+  const kind = form.querySelector('input[name=kind]:checked').value;
+  const foodPick = form.querySelector('.food-picker');
+  const recipePick = form.querySelector('.recipe-picker');
+  const isFood = kind === 'food';
+  foodPick.style.display = isFood ? '' : 'none';
+  recipePick.style.display = isFood ? 'none' : '';
+  foodPick.querySelector('select').disabled = !isFood;
+  foodPick.querySelector('input').disabled = !isFood;
+  recipePick.querySelector('select').disabled = isFood;
+  recipePick.querySelector('input').disabled = isFood;
+  // Normalize the submitted "quantity" field across both pickers.
+  const active = isFood ? foodPick : recipePick;
+  active.querySelector('input').setAttribute('name', 'quantity');
+  const inactive = isFood ? recipePick : foodPick;
+  inactive.querySelector('input').setAttribute('name', 'quantity_unused');
+}
+</script>
+{% endblock %}

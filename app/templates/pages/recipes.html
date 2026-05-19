@@ -1,0 +1,36 @@
+{% extends "base.html" %}
+{% block title %}Recipes · Food Tracker{% endblock %}
+{% block content %}
+<header class="page-header">
+  <h2>Recipes</h2>
+  <form method="post" action="/recipes/new" style="display:inline">
+    <a href="/recipes/new" role="button">+ New recipe</a>
+  </form>
+</header>
+
+{% if recipes %}
+<table>
+  <thead>
+    <tr><th>★</th><th>Name</th><th>Servings</th><th>Per serving</th><th></th></tr>
+  </thead>
+  <tbody>
+    {% for r in recipes %}
+    <tr>
+      <td>{% if r.is_favorite %}★{% else %}☆{% endif %}</td>
+      <td><strong>{{ r.name }}</strong></td>
+      <td>{{ r.servings }}</td>
+      <td><small>{{ r.per_serving.kcal }} kcal · F {{ r.per_serving.fat }}g · C {{ r.per_serving.carbs }}g · P {{ r.per_serving.protein }}g · S {{ r.per_serving.sugar }}g</small></td>
+      <td>
+        <a href="/recipes/{{ r.id }}/edit" role="button" class="outline small">Edit</a>
+        <form method="post" action="/recipes/{{ r.id }}/delete" onsubmit="return confirm('Delete {{ r.name }}?')" style="display:inline">
+          <button type="submit" class="contrast outline small">Delete</button>
+        </form>
+      </td>
+    </tr>
+    {% endfor %}
+  </tbody>
+</table>
+{% else %}
+<p><small>No recipes yet.</small></p>
+{% endif %}
+{% endblock %}

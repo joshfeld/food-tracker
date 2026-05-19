@@ -1,0 +1,40 @@
+{% extends "base.html" %}
+{% block title %}History · Food Tracker{% endblock %}
+{% block content %}
+<header class="page-header">
+  <h2>History ({{ start }} → {{ end }})</h2>
+  <nav>
+    <a href="/history?range=week" role="button" class="{% if range != 'week' %}outline{% endif %}">Week</a>
+    <a href="/history?range=month" role="button" class="{% if range != 'month' %}outline{% endif %}">Month</a>
+  </nav>
+</header>
+
+<div class="chart">
+  {% for row in rows %}
+  {% set h = (row.totals.kcal / max_kcal * 100)|round(1) %}
+  <a class="bar" href="/day/{{ row.date.isoformat() }}" title="{{ row.date }}: {{ row.totals.kcal }} kcal">
+    <span class="fill" style="height:{{ h }}%"></span>
+    <small>{{ row.date.strftime('%a') }}</small>
+  </a>
+  {% endfor %}
+</div>
+
+<table>
+  <thead>
+    <tr><th>Date</th><th>kcal</th><th>Target</th><th>Fat</th><th>Carbs</th><th>Protein</th><th>Sugar</th></tr>
+  </thead>
+  <tbody>
+    {% for row in rows %}
+    <tr>
+      <td><a href="/day/{{ row.date.isoformat() }}">{{ row.date }}</a></td>
+      <td>{{ row.totals.kcal }}</td>
+      <td>{% if row.target_kcal %}{{ row.target_kcal }}{% else %}—{% endif %}</td>
+      <td>{{ row.totals.fat }}</td>
+      <td>{{ row.totals.carbs }}</td>
+      <td>{{ row.totals.protein }}</td>
+      <td>{{ row.totals.sugar }}</td>
+    </tr>
+    {% endfor %}
+  </tbody>
+</table>
+{% endblock %}

@@ -1,0 +1,94 @@
+:root {
+  --pico-form-element-spacing-vertical: 0.4rem;
+  --pico-form-element-spacing-horizontal: 0.6rem;
+}
+
+nav .brand { text-decoration: none; }
+
+.page-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  margin-bottom: 1rem;
+}
+
+.day-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 1rem;
+}
+.day-header h2 { margin: 0; }
+
+.totals { padding: 0.75rem 1rem; }
+.totals progress { margin: 0.1rem 0 0.4rem; }
+.bar-row { margin-bottom: 0.4rem; }
+.bar-label {
+  display: flex;
+  justify-content: space-between;
+  font-size: 0.9rem;
+}
+
+.meal { padding: 0.5rem 1rem; margin-bottom: 0.75rem; }
+.meal header { display: flex; justify-content: space-between; align-items: center; }
+.meal-total { color: var(--pico-muted-color); }
+.meal table { margin-bottom: 0.5rem; }
+.meal td { padding: 0.25rem 0.5rem; }
+
+.add-form fieldset { display: flex; gap: 1rem; margin-bottom: 0.4rem; }
+.add-form .grid, .add-form .food-picker, .add-form .recipe-picker {
+  display: grid;
+  grid-template-columns: 2fr 1fr auto;
+  gap: 0.5rem;
+  align-items: end;
+}
+
+.filter-bar {
+  display: flex;
+  gap: 1rem;
+  align-items: center;
+  margin: 0.5rem 0 1rem;
+}
+.filter-bar input[type=search] { flex: 1; margin: 0; }
+
+button.small, [role=button].small {
+  padding: 0.25rem 0.6rem;
+  font-size: 0.85rem;
+}
+
+.favorite-btn {
+  padding: 0.15rem 0.5rem;
+  font-size: 1rem;
+  line-height: 1;
+}
+
+.error { color: var(--pico-color-red-500, #c0392b); }
+
+.chart {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(2rem, 1fr));
+  gap: 0.4rem;
+  height: 8rem;
+  align-items: end;
+  margin: 1rem 0;
+}
+.chart .bar {
+  display: flex;
+  flex-direction: column;
+  justify-content: end;
+  align-items: center;
+  height: 100%;
+  text-decoration: none;
+  color: var(--pico-muted-color);
+}
+.chart .fill {
+  display: block;
+  width: 100%;
+  background: var(--pico-primary, #1095c1);
+  border-radius: 2px 2px 0 0;
+  min-height: 2px;
+}
+.chart small { margin-top: 0.2rem; font-size: 0.7rem; }
+
+.add-ingredient { margin-top: 0.75rem; }

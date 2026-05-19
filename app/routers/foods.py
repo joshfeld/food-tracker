@@ -1,0 +1,227 @@
+from __future__ import annotations
+
+from fastapi import APIRouter, Depends, Form, HTTPException, Query, Request
+from fastapi.responses import HTMLResponse, RedirectResponse
+from sqlmodel import Session, or_, select
+
+from app.db import get_session
+from app.deps import is_htmx, templates
+from app.models import Food, FoodSource
+from app.services.usda import UsdaClient
+
+router = APIRouter()
+
+
+def _search_foods(session: Session, q: str | None, favorites_only: bool) -> list[Food]:
+    stmt = select(Food)
+    if q:
+        like = f"%{q.lower()}%"
+        stmt = stmt.where(or_(Food.name.ilike(like), Food.brand.ilike(like)))  # type: ignore[attr-defined]
+    if favorites_only:
+        stmt = stmt.where(Food.is_favorite == True)  # noqa: E712
+    stmt = stmt.order_by(Food.is_favorite.desc(), Food.name)  # type: ignore[attr-defined]
+    return list(session.exec(stmt))
+
+
+# ---- HTML routes ----
+
+
+@router.get("/foods", response_class=HTMLResponse)
+def list_foods(
+    request: Request,
+    q: str | None = None,
+    favorites: int = 0,
+    session: Session = Depends(get_session),
+):
+    foods = _search_foods(session, q, bool(favorites))
+    ctx = {"request": request, "foods": foods, "q": q or "", "favorites_only": bool(favorites)}
+    if is_htmx(request):
+        return templates.TemplateResponse("partials/food_rows.html", ctx)
+    return templates.TemplateResponse("pages/foods.html", ctx)
+
+
+@router.get("/foods/new", response_class=HTMLResponse)
+def new_food_form(request: Request):
+    return templates.TemplateResponse(
+        "pages/food_form.html", {"request": request, "food": None}
+    )
+
+
+@router.get("/foods/{food_id}/edit", response_class=HTMLResponse)
+def edit_food_form(food_id: int, request: Request, session: Session = Depends(get_session)):
+    food = session.get(Food, food_id)
+    if not food:
+        raise HTTPException(404)
+    return templates.TemplateResponse(
+        "pages/food_form.html", {"request": request, "food": food}
+    )
+
+
+@router.post("/foods")
+def create_food(
+    name: str = Form(...),
+    brand: str | None = Form(None),
+    kcal_per_100g: float = Form(0.0),
+    fat_per_100g: float = Form(0.0),
+    carbs_per_100g: float = Form(0.0),
+    protein_per_100g: float = Form(0.0),
+    sugar_per_100g: float = Form(0.0),
+    serving_grams: float | None = Form(None),
+    serving_label: str | None = Form(None),
+    is_favorite: bool = Form(False),
+    session: Session = Depends(get_session),
+):
+    food = Food(
+        name=name.strip(),
+        brand=(brand or "").strip() or None,
+        source=FoodSource.custom,
+        kcal_per_100g=max(0.0, kcal_per_100g),
+        fat_per_100g=max(0.0, fat_per_100g),
+        carbs_per_100g=max(0.0, carbs_per_100g),
+        protein_per_100g=max(0.0, protein_per_100g),
+        sugar_per_100g=max(0.0, sugar_per_100g),
+        serving_grams=serving_grams if serving_grams and serving_grams > 0 else None,
+        serving_label=(serving_label or "").strip() or None,
+        is_favorite=is_favorite,
+    )
+    session.add(food)
+    session.commit()
+    return RedirectResponse("/foods", status_code=303)
+
+
+@router.post("/foods/{food_id}")
+def update_food(
+    food_id: int,
+    name: str = Form(...),
+    brand: str | None = Form(None),
+    kcal_per_100g: float = Form(0.0),
+    fat_per_100g: float = Form(0.0),
+    carbs_per_100g: float = Form(0.0),
+    protein_per_100g: float = Form(0.0),
+    sugar_per_100g: float = Form(0.0),
+    serving_grams: float | None = Form(None),
+    serving_label: str | None = Form(None),
+    is_favorite: bool = Form(False),
+    session: Session = Depends(get_session),
+):
+    food = session.get(Food, food_id)
+    if not food:
+        raise HTTPException(404)
+    food.name = name.strip()
+    food.brand = (brand or "").strip() or None
+    food.kcal_per_100g = max(0.0, kcal_per_100g)
+    food.fat_per_100g = max(0.0, fat_per_100g)
+    food.carbs_per_100g = max(0.0, carbs_per_100g)
+    food.protein_per_100g = max(0.0, protein_per_100g)
+    food.sugar_per_100g = max(0.0, sugar_per_100g)
+    food.serving_grams = serving_grams if serving_grams and serving_grams > 0 else None
+    food.serving_label = (serving_label or "").strip() or None
+    food.is_favorite = is_favorite
+    session.add(food)
+    session.commit()
+    return RedirectResponse("/foods", status_code=303)
+
+
+@router.post("/foods/{food_id}/delete")
+def delete_food(food_id: int, session: Session = Depends(get_session)):
+    food = session.get(Food, food_id)
+    if food:
+        session.delete(food)
+        session.commit()
+    return RedirectResponse("/foods", status_code=303)
+
+
+@router.post("/foods/{food_id}/favorite", response_class=HTMLResponse)
+def toggle_favorite(food_id: int, request: Request, session: Session = Depends(get_session)):
+    food = session.get(Food, food_id)
+    if not food:
+        raise HTTPException(404)
+    food.is_favorite = not food.is_favorite
+    session.add(food)
+    session.commit()
+    if is_htmx(request):
+        return templates.TemplateResponse(
+            "partials/favorite_button.html",
+            {"request": request, "f": food},
+        )
+    return RedirectResponse("/foods", status_code=303)
+
+
+# ---- USDA search/import ----
+
+
+@router.get("/foods/search-usda", response_class=HTMLResponse)
+async def search_usda(request: Request, q: str = Query("")):
+    if not q.strip():
+        return templates.TemplateResponse(
+            "partials/usda_results.html",
+            {"request": request, "results": [], "error": None, "q": q},
+        )
+    client = UsdaClient()
+    try:
+        results = await client.search(q, page_size=20)
+        error = None
+    except Exception as exc:  # network / auth / parse errors
+        results = []
+        error = str(exc)
+    finally:
+        await client.aclose()
+    return templates.TemplateResponse(
+        "partials/usda_results.html",
+        {"request": request, "results": results, "error": error, "q": q},
+    )
+
+
+@router.post("/foods/import-usda/{fdc_id}")
+async def import_usda(fdc_id: int, request: Request, session: Session = Depends(get_session)):
+    existing = session.exec(select(Food).where(Food.fdc_id == fdc_id)).first()
+    if existing is None:
+        client = UsdaClient()
+        try:
+            data = await client.get(fdc_id)
+        finally:
+            await client.aclose()
+        existing = Food(
+            name=data.name,
+            brand=data.brand,
+            source=FoodSource.usda,
+            fdc_id=data.fdc_id,
+            kcal_per_100g=data.kcal_per_100g,
+            fat_per_100g=data.fat_per_100g,
+            carbs_per_100g=data.carbs_per_100g,
+            protein_per_100g=data.protein_per_100g,
+            sugar_per_100g=data.sugar_per_100g,
+        )
+        session.add(existing)
+        session.commit()
+        session.refresh(existing)
+    if is_htmx(request):
+        return templates.TemplateResponse(
+            "partials/usda_imported.html",
+            {"request": request, "food": existing},
+        )
+    return RedirectResponse("/foods", status_code=303)
+
+
+# ---- JSON helpers (used by HTMX pickers) ----
+
+
+@router.get("/api/foods")
+def api_list_foods(
+    q: str | None = None,
+    favorites: int = 0,
+    session: Session = Depends(get_session),
+):
+    foods = _search_foods(session, q, bool(favorites))
+    return [
+        {
+            "id": f.id,
+            "name": f.name,
+            "brand": f.brand,
+            "kcal_per_100g": f.kcal_per_100g,
+            "serving_grams": f.serving_grams,
+            "serving_label": f.serving_label,
+            "is_favorite": f.is_favorite,
+        }
+        for f in foods
+    ]

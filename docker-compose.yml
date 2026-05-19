@@ -1,0 +1,16 @@
+services:
+  app:
+    build: .
+    container_name: food-tracker
+    restart: unless-stopped
+    env_file:
+      - .env
+    environment:
+      - DATABASE_URL=sqlite:////data/app.db
+    ports:
+      - "${APP_PORT:-8100}:8100"
+    volumes:
+      - food-tracker-data:/data
+
+volumes:
+  food-tracker-data:
