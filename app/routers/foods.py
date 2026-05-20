@@ -2,6 +2,7 @@ from __future__ import annotations
 
 from datetime import date as date_cls
 
+import httpx
 from fastapi import APIRouter, Depends, Form, HTTPException, Query, Request
 from fastapi.responses import HTMLResponse, RedirectResponse
 from sqlmodel import Session, or_, select
@@ -163,9 +164,23 @@ async def search_usda(request: Request, q: str = Query("")):
     try:
         results = await client.search(q, page_size=20)
         error = None
-    except Exception as exc:  # network / auth / parse errors
+    except httpx.TimeoutException:
         results = []
-        error = str(exc)
+        error = "USDA FoodData Central isn’t responding right now. Please try again in a bit."
+    except httpx.HTTPStatusError as exc:
+        results = []
+        if exc.response.status_code == 429:
+            error = "Too many requests to USDA FoodData Central. Please wait a moment and try again."
+        elif exc.response.status_code in (401, 403):
+            error = "USDA FoodData Central rejected the request — check the API key configuration."
+        else:
+            error = "USDA FoodData Central returned an error. Please try again later."
+    except httpx.RequestError:
+        results = []
+        error = "Couldn’t reach USDA FoodData Central. Check your connection and try again."
+    except Exception:
+        results = []
+        error = "Something went wrong searching USDA FoodData Central. Please try again."
     finally:
         await client.aclose()
     return templates.TemplateResponse(

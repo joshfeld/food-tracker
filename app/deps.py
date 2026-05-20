@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import pathlib
 from datetime import date, datetime
 from typing import Any
 from zoneinfo import ZoneInfo
@@ -10,6 +11,18 @@ from fastapi.templating import Jinja2Templates
 from app.config import get_settings
 
 _jinja = Jinja2Templates(directory="app/templates")
+
+
+def _static_version() -> str:
+    """Cache-busting token: newest mtime across static assets."""
+    try:
+        mtimes = [p.stat().st_mtime for p in pathlib.Path("app/static").glob("*")]
+        return str(int(max(mtimes))) if mtimes else "0"
+    except OSError:
+        return "0"
+
+
+_jinja.env.globals["static_version"] = _static_version()
 
 
 class _TemplateProxy:

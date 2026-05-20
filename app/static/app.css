@@ -58,12 +58,59 @@ nav .brand { text-decoration: none; }
 
 .totals { padding: 0.75rem 1rem; }
 .totals progress { margin: 0.1rem 0 0.4rem; }
+.totals progress.over { color: var(--pico-del-color, #c0392b); }
+.totals progress.over::-webkit-progress-value { background: var(--pico-del-color, #c0392b); }
+.totals progress.over::-moz-progress-bar { background: var(--pico-del-color, #c0392b); }
 .bar-row { margin-bottom: 0.4rem; }
 .bar-label {
   display: flex;
   justify-content: space-between;
   font-size: 0.9rem;
 }
+
+.combo { position: relative; }
+.combo-list {
+  position: absolute;
+  z-index: 20;
+  left: 0;
+  right: 0;
+  top: 100%;
+  margin: 0.15rem 0 0;
+  padding: 0.25rem 0;
+  list-style: none;
+  max-height: 16rem;
+  overflow-y: auto;
+  background: var(--pico-card-background-color, #fff);
+  border: 1px solid var(--pico-form-element-border-color, #ccc);
+  border-radius: var(--pico-border-radius, 0.375rem);
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.14);
+}
+.combo-opt {
+  padding: 0.4rem 0.7rem;
+  cursor: pointer;
+  font-size: 0.9rem;
+}
+.combo-opt[hidden] { display: none; }
+.combo-opt.active,
+.combo-opt:hover {
+  background: var(--pico-primary-background, #0172ad);
+  color: var(--pico-primary-inverse, #fff);
+}
+.combo-head {
+  padding: 0.35rem 0.7rem 0.2rem;
+  font-size: 0.72rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  opacity: 0.55;
+}
+.combo-head[hidden] { display: none; }
+.combo-empty {
+  padding: 0.4rem 0.7rem;
+  font-size: 0.9rem;
+  opacity: 0.6;
+}
+.combo-empty[hidden] { display: none; }
 
 .meal { padding: 0.7rem 1rem; margin-bottom: 0.75rem; }
 .meal > header {

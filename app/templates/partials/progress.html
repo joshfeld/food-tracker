@@ -16,7 +16,7 @@
       </span>
     </div>
     {% if goal and goal > 0 %}
-    <progress value="{{ value }}" max="{{ goal }}"></progress>
+    <progress value="{{ value }}" max="{{ goal }}"{% if value > goal %} class="over"{% endif %}></progress>
     {% endif %}
   </div>
   {% endfor %}

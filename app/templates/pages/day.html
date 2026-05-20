@@ -46,27 +46,30 @@
       <div class="grid">
         <label>
           Item
-          <select name="item" required>
-            <option value="">— pick a food or recipe —</option>
-            {% if foods %}
-            <optgroup label="Foods">
+          <div class="combo">
+            <input type="hidden" name="item">
+            <input type="text" class="combo-input" placeholder="Search foods &amp; recipes…"
+                   autocomplete="off" role="combobox" aria-expanded="false" aria-autocomplete="list">
+            <ul class="combo-list" role="listbox" hidden>
+              {% if foods %}
+              <li class="combo-head" aria-hidden="true">Foods</li>
               {% for f in foods %}
-              <option value="f:{{ f.id }}">
+              <li class="combo-opt" role="option" data-value="f:{{ f.id }}">
                 {%- if f.is_favorite %}★ {% endif -%}
                 {{ f.name }}{% if f.brand %} ({{ f.brand }}){% endif %}
                 {%- if f.serving_label %} — {{ f.serving_label }}{% endif -%}
-              </option>
+              </li>
               {% endfor %}
-            </optgroup>
-            {% endif %}
-            {% if recipes %}
-            <optgroup label="Recipes">
+              {% endif %}
+              {% if recipes %}
+              <li class="combo-head" aria-hidden="true">Recipes</li>
               {% for r in recipes %}
-              <option value="r:{{ r.id }}">{% if r.is_favorite %}★ {% endif %}{{ r.name }}</option>
+              <li class="combo-opt" role="option" data-value="r:{{ r.id }}">{% if r.is_favorite %}★ {% endif %}{{ r.name }}</li>
               {% endfor %}
-            </optgroup>
-            {% endif %}
-          </select>
+              {% endif %}
+              <li class="combo-empty" aria-hidden="true" hidden>No matches</li>
+            </ul>
+          </div>
         </label>
         <label>
           Servings
@@ -80,4 +83,80 @@
   </details>
 </article>
 {% endfor %}
+
+<script>
+document.querySelectorAll(".combo").forEach(function (combo) {
+  var hidden = combo.querySelector('input[type="hidden"]');
+  var input = combo.querySelector(".combo-input");
+  var list = combo.querySelector(".combo-list");
+  var empty = combo.querySelector(".combo-empty");
+  var opts = Array.prototype.slice.call(combo.querySelectorAll(".combo-opt"));
+  var heads = Array.prototype.slice.call(combo.querySelectorAll(".combo-head"));
+  var active = -1;
+
+  function open() { list.hidden = false; input.setAttribute("aria-expanded", "true"); }
+  function close() { list.hidden = true; input.setAttribute("aria-expanded", "false"); setActive(-1); }
+
+  function visibleOpts() { return opts.filter(function (o) { return !o.hidden; }); }
+
+  function setActive(i) {
+    var vis = visibleOpts();
+    opts.forEach(function (o) { o.classList.remove("active"); });
+    active = i;
+    if (i >= 0 && i < vis.length) {
+      vis[i].classList.add("active");
+      vis[i].scrollIntoView({ block: "nearest" });
+    }
+  }
+
+  function filter() {
+    var q = input.value.trim().toLowerCase();
+    opts.forEach(function (o) {
+      o.hidden = q && o.textContent.toLowerCase().indexOf(q) === -1;
+    });
+    // hide a group head when it has no visible options before the next head
+    heads.forEach(function (head) {
+      var anyVisible = false, node = head.nextElementSibling;
+      while (node && !node.classList.contains("combo-head")) {
+        if (node.classList.contains("combo-opt") && !node.hidden) anyVisible = true;
+        node = node.nextElementSibling;
+      }
+      head.hidden = !anyVisible;
+    });
+    empty.hidden = visibleOpts().length > 0;
+    setActive(-1);
+  }
+
+  function choose(opt) {
+    hidden.value = opt.getAttribute("data-value");
+    input.value = opt.textContent.trim();
+    close();
+  }
+
+  input.addEventListener("focus", function () { filter(); open(); });
+  input.addEventListener("input", function () { hidden.value = ""; filter(); open(); });
+
+  input.addEventListener("keydown", function (e) {
+    var vis = visibleOpts();
+    if (e.key === "ArrowDown") { e.preventDefault(); open(); setActive(Math.min(active + 1, vis.length - 1)); }
+    else if (e.key === "ArrowUp") { e.preventDefault(); setActive(Math.max(active - 1, 0)); }
+    else if (e.key === "Enter") {
+      if (!list.hidden && active >= 0 && active < vis.length) { e.preventDefault(); choose(vis[active]); }
+      else if (!hidden.value) { e.preventDefault(); }
+    } else if (e.key === "Escape") { close(); }
+  });
+
+  // mousedown (not click) so it fires before the input's blur
+  list.addEventListener("mousedown", function (e) {
+    var opt = e.target.closest(".combo-opt");
+    if (opt) { e.preventDefault(); choose(opt); }
+  });
+
+  input.addEventListener("blur", function () { setTimeout(close, 100); });
+
+  combo.closest("form").addEventListener("submit", function (e) {
+    if (!hidden.value) { e.preventDefault(); input.focus(); open(); }
+  });
+});
+</script>
 {% endblock %}
