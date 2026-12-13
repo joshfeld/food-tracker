@@ -12,22 +12,13 @@ from app.db import get_session
 from app.deps import templates, today_local
 from app.models import LogEntry
 from app.routers.targets import get_target_for
+from app.services.dates import saturday_after, sunday_before
 from app.services.nutrition import day_totals
+from app.services.weight_plan import ensure_weekly_target
 
 router = APIRouter()
 
 WEEKDAY_NAMES = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"]
-
-
-def _sunday_before(d: date_cls) -> date_cls:
-    # Python's weekday(): Mon=0..Sun=6. Convert so Sun=0..Sat=6, then step back.
-    sun_first_idx = (d.weekday() + 1) % 7
-    return d - timedelta(days=sun_first_idx)
-
-
-def _saturday_after(d: date_cls) -> date_cls:
-    sun_first_idx = (d.weekday() + 1) % 7
-    return d + timedelta(days=(6 - sun_first_idx))
 
 
 def _shift_month(d: date_cls, delta: int) -> date_cls:
@@ -43,6 +34,7 @@ def show_history(
     session: Session = Depends(get_session),
 ):
     today = today_local()
+    ensure_weekly_target(session, today)
     if month:
         year, m = map(int, month.split("-"))
         try:
@@ -53,8 +45,8 @@ def show_history(
         month_start = date_cls(today.year, today.month, 1)
 
     month_end = date_cls(month_start.year, month_start.month, monthrange(month_start.year, month_start.month)[1])
-    grid_start = _sunday_before(month_start)
-    grid_end = _saturday_after(month_end)
+    grid_start = sunday_before(month_start)
+    grid_end = saturday_after(month_end)
 
     entries = list(
         session.exec(

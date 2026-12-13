@@ -127,7 +127,52 @@ class DailyTarget(SQLModel, table=True):
     carbs_g: float
     protein_g: float
     sugar_g: float
+    # Who wrote this row: TargetSource.manual (the form) or the weight plan.
+    source: str = Field(default="manual", max_length=16)
     created_at: datetime = Field(default_factory=_utcnow)
+
+
+class TargetSource(str, Enum):
+    manual = "manual"
+    plan = "plan"
+    plan_break = "plan_break"  # a diet-break week at maintenance calories
+
+
+class WeightEntry(SQLModel, table=True):
+    """One weigh-in per day, always stored in kilograms."""
+
+    __tablename__ = "weight_entry"
+
+    id: int | None = Field(default=None, primary_key=True)
+    date: _dt.date = Field(index=True, unique=True)
+    weight_kg: float
+    created_at: datetime = Field(default_factory=_utcnow)
+
+
+class WeightPlan(SQLModel, table=True):
+    """The weight-loss plan (at most one row). Weights and height are metric;
+    `unit` only controls how they are entered and shown."""
+
+    __tablename__ = "weight_plan"
+
+    id: int | None = Field(default=None, primary_key=True)
+    sex: str = Field(max_length=8)  # "male" | "female"
+    birth_date: _dt.date
+    height_cm: float
+    activity_level: str = Field(max_length=16)
+    unit: str = Field(default="lb", max_length=4)  # "lb" | "kg"
+    start_date: _dt.date
+    start_weight_kg: float
+    goal_weight_kg: float
+    goal_date: _dt.date
+    protein_g_per_kg: float = 1.6
+    fat_pct: float = 30.0
+    sugar_pct: float = 10.0
+    diet_breaks: bool = False
+    diet_break_every_weeks: int = 3
+    active: bool = True
+    created_at: datetime = Field(default_factory=_utcnow)
+    updated_at: datetime = Field(default_factory=_utcnow)
 
 
 class GoogleAuth(SQLModel, table=True):

@@ -11,7 +11,9 @@ from app.db import get_session
 from app.deps import templates, today_local
 from app.models import Food, MealType, Recipe
 from app.routers.targets import get_target_for
+from app.routers.weight import weight_card_context
 from app.services import google_health
+from app.services.weight_plan import ensure_weekly_target
 from app.services.nutrition import day_totals, entries_for_day, group_by_meal, log_entry_macros
 
 router = APIRouter()
@@ -25,6 +27,7 @@ def home():
 
 @router.get("/day/{day}", response_class=HTMLResponse)
 def day_view(day: date_cls, request: Request, session: Session = Depends(get_session)):
+    ensure_weekly_target(session, today_local())
     entries = entries_for_day(session, day)
     by_meal = group_by_meal(entries)
     totals = day_totals(entries)
@@ -82,5 +85,6 @@ def day_view(day: date_cls, request: Request, session: Session = Depends(get_ses
             "target": target_view,
             "foods": foods,
             "recipes": recipes,
+            "weight_card": weight_card_context(session, day),
         },
     )

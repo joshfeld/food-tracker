@@ -1,0 +1,39 @@
+{#- Weight trend vs. projected path. Geometry comes from services/weight_chart.py (`chart`). -#}
+{%- set c = chart -%}
+<figure class="chart" data-chart>
+  <div class="chart-plot">
+    <svg viewBox="0 0 {{ c.w }} {{ c.h }}" role="img" tabindex="0"
+         aria-label="Weight trend so far and the projected path to {{ c.goal_label|lower }}. Use the left and right arrow keys to read values; the weekly table below has every projected week.">
+      {% for b in c.breaks %}<rect class="chart-break" x="{{ b.x }}" y="{{ c.y0 }}" width="{{ b.w }}" height="{{ c.y1 - c.y0 }}"></rect>{% endfor %}
+      {% for t in c.yticks %}
+      <line class="chart-grid" x1="{{ c.x0 }}" x2="{{ c.x1 }}" y1="{{ t.y }}" y2="{{ t.y }}"></line>
+      <text class="chart-tick" x="{{ c.x0 - 8 }}" y="{{ t.y }}" text-anchor="end" dominant-baseline="middle">{{ t.label }}</text>
+      {% endfor %}
+      {% for t in c.xticks %}
+      <text class="chart-tick" x="{{ t.x }}" y="{{ c.y1 + 18 }}" text-anchor="middle">{{ t.label }}</text>
+      {% endfor %}
+      <line class="chart-axis" x1="{{ c.x0 }}" x2="{{ c.x1 }}" y1="{{ c.y1 }}" y2="{{ c.y1 }}"></line>
+      <line class="chart-today" x1="{{ c.today_x }}" x2="{{ c.today_x }}" y1="{{ c.y0 }}" y2="{{ c.y1 }}"></line>
+      <text class="chart-tick" x="{{ c.today_x + 4 }}" y="{{ c.y0 + 2 }}" dominant-baseline="hanging">Today</text>
+      {% if c.goal_date_x is not none %}
+      <line class="chart-ref" x1="{{ c.goal_date_x }}" x2="{{ c.goal_date_x }}" y1="{{ c.y0 }}" y2="{{ c.y1 }}"></line>
+      <text class="chart-ref-label" x="{{ c.goal_date_x - 4 }}" y="{{ c.y0 + 2 }}" text-anchor="end" dominant-baseline="hanging">Goal date</text>
+      {% endif %}
+      <line class="chart-ref" x1="{{ c.x0 }}" x2="{{ c.x1 }}" y1="{{ c.goal_y }}" y2="{{ c.goal_y }}"></line>
+      <text class="chart-ref-label" x="{{ c.x0 + 6 }}" y="{{ c.goal_y + 6 }}" dominant-baseline="hanging">{{ c.goal_label }}</text>
+      {% if c.proj_path %}<path class="chart-proj" d="{{ c.proj_path }}"></path>{% endif %}
+      {% for d in c.dots %}<circle class="chart-dot" cx="{{ d.x }}" cy="{{ d.y }}" r="3"></circle>{% endfor %}
+      {% if c.trend_path %}<path class="chart-trend" d="{{ c.trend_path }}"></path>{% endif %}
+      <line class="chart-crosshair" x1="0" x2="0" y1="{{ c.y0 }}" y2="{{ c.y1 }}" visibility="hidden"></line>
+    </svg>
+    <div class="chart-tooltip" role="status" hidden></div>
+  </div>
+  <figcaption class="chart-legend">
+    <span><i class="key key--trend"></i>Trend</span>
+    <span><i class="key key--dot"></i>Weigh-ins</span>
+    <span><i class="key key--plan"></i>Projected</span>
+    <span><i class="key key--ref"></i>Goal</span>
+    {% if c.breaks %}<span><i class="key key--break"></i>Diet break weeks</span>{% endif %}
+  </figcaption>
+  <script type="application/json" data-chart-points>{{ c.points|tojson }}</script>
+</figure>

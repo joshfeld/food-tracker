@@ -1,12 +1,257 @@
 {% extends "base.html" %}
-{% from "macros.html" import page_header, n %}
+{% from "macros.html" import icon, page_header, n %}
 {% block title %}Targets · Food Tracker{% endblock %}
+
+{% macro plan_form(f, editing) %}
+<form method="post" action="/targets/plan" data-plan-form
+      {% if editing %}data-current-weight="{{ '%.1f'|format(u(status.current_kg)) }}"{% endif %}
+      data-max-weekly-pct="{{ max_weekly_pct }}">
+  <h3 class="section-title">About you</h3>
+  <div class="form-grid">
+    <div class="field">
+      <label for="unit">Units</label>
+      <select id="unit" name="unit" required>
+        <option value="lb"{% if f.unit == "lb" %} selected{% endif %}>Pounds and inches</option>
+        <option value="kg"{% if f.unit == "kg" %} selected{% endif %}>Kilograms and centimeters</option>
+      </select>
+    </div>
+    <div class="field">
+      <label for="sex">Sex</label>
+      <select id="sex" name="sex" required>
+        <option value="" disabled{% if not f.sex %} selected{% endif %}>Choose…</option>
+        <option value="female"{% if f.sex == "female" %} selected{% endif %}>Female</option>
+        <option value="male"{% if f.sex == "male" %} selected{% endif %}>Male</option>
+      </select>
+      <span class="hint">Used by the metabolic-rate formula.</span>
+    </div>
+    <div class="field">
+      <label for="birth_date">Birth date</label>
+      <input type="date" id="birth_date" name="birth_date" value="{{ f.birth_date or '' }}" required>
+    </div>
+    <div class="field">
+      <label for="height">Height (<span data-unit-height>{{ "in" if f.unit == "lb" else "cm" }}</span>)</label>
+      <input type="number" id="height" name="height" step="0.1" min="0" value="{{ f.height or '' }}" required>
+    </div>
+    <div class="field field--wide">
+      <label for="activity_level">Activity</label>
+      <select id="activity_level" name="activity_level" required>
+        {% for key, (factor, label) in activity_levels.items() %}
+        <option value="{{ key }}"{% if f.activity_level == key %} selected{% endif %}>{{ label }}</option>
+        {% endfor %}
+      </select>
+      <span class="hint">When unsure, pick the lower level. Your logs correct it within a few weeks.</span>
+    </div>
+  </div>
+
+  <h3 class="section-title">Your goal</h3>
+  <div class="form-grid">
+    <div class="field">
+      <label for="current_weight">Current weight (<span data-unit-weight>{{ f.unit }}</span>)</label>
+      <input type="number" id="current_weight" name="current_weight" step="0.1" min="0" inputmode="decimal"
+             value="{{ f.current_weight or '' }}"{% if not editing %} required{% endif %}>
+      {% if editing %}<span class="hint">Optional: saves today's weigh-in.</span>{% endif %}
+    </div>
+    <div class="field">
+      <label for="goal_weight">Goal weight (<span data-unit-weight>{{ f.unit }}</span>)</label>
+      <input type="number" id="goal_weight" name="goal_weight" step="0.1" min="0" inputmode="decimal" value="{{ f.goal_weight or '' }}" required>
+    </div>
+    <div class="field">
+      <label for="goal_date">Goal date</label>
+      <input type="date" id="goal_date" name="goal_date" value="{{ f.goal_date or '' }}" min="{{ today.isoformat() }}" required>
+    </div>
+  </div>
+  <p class="plan-check" data-plan-check aria-live="polite" hidden></p>
+
+  <h3 class="section-title">Diet breaks <small>optional</small></h3>
+  <div class="diet-breaks">
+    <label class="check">
+      <input type="checkbox" name="diet_breaks" value="on"{% if f.diet_breaks %} checked{% endif %}>
+      Take a week at maintenance after every
+    </label>
+    <input type="number" class="input-narrow" name="diet_break_every_weeks" min="2" max="12" step="1"
+           value="{{ f.diet_break_every_weeks }}" aria-label="Deficit weeks between breaks">
+    <span>weeks of dieting</span>
+  </div>
+  <p class="hint mt">Evidence is mixed. One trial (MATADOR) found more fat loss with breaks; a later one (ICECAP) found no extra fat loss, but less hunger and irritability. The other weeks run a slightly bigger deficit so you still reach your goal on time.</p>
+
+  <details class="disclosure mt">
+    <summary>{{ icon("chevron-right", cls="chev") }} Macro split</summary>
+    <div class="disclosure-body form-grid">
+      <div class="field">
+        <label for="protein_g_per_kg">Protein (g per kg of goal weight)</label>
+        <input type="number" id="protein_g_per_kg" name="protein_g_per_kg" step="0.1" min="0.8" max="3" value="{{ f.protein_g_per_kg }}">
+        <span class="hint">Higher protein helps keep muscle while dieting.</span>
+      </div>
+      <div class="field">
+        <label for="fat_pct">Fat (% of calories)</label>
+        <input type="number" id="fat_pct" name="fat_pct" step="1" min="15" max="45" value="{{ f.fat_pct|int }}">
+        <span class="hint">20–35% is the usual range.</span>
+      </div>
+      <div class="field">
+        <label for="sugar_pct">Sugar limit (% of calories)</label>
+        <input type="number" id="sugar_pct" name="sugar_pct" step="1" min="0" max="25" value="{{ f.sugar_pct|int }}">
+        <span class="hint">Carbs get the remaining calories.</span>
+      </div>
+    </div>
+  </details>
+
+  <div class="form-actions">
+    <button type="submit" class="btn btn--primary">{{ "Save changes" if editing else "Create plan" }}</button>
+  </div>
+</form>
+{% endmacro %}
+
 {% block content %}
-{{ page_header("Daily targets", "Each target applies from its start date until you set a new one. Past days keep the target that was active then.") }}
+{{ page_header("Targets", "Daily calorie and macro goals. A weight-loss plan sets them for you each week; you can also set them by hand.") }}
+
+{% if errors %}
+<div class="notice notice--danger" role="alert">
+  <span>{{ icon("alert") }}<span>{% for e in errors %}{{ e }}{% if not loop.last %}<br>{% endif %}{% endfor %}</span></span>
+</div>
+{% endif %}
+
+{% if plan %}
+{%- set wk = status.week -%}
+<section class="card plan">
+  <header class="card-header">
+    <h2>Weight-loss plan</h2>
+    <form method="post" action="/targets/plan/stop" class="inline-form"
+          onsubmit="return confirm('Stop the plan? Your current target stays until you change it.')">
+      <button type="submit" class="btn btn--ghost btn--sm">Stop plan</button>
+    </form>
+  </header>
+
+  {% if wk.mode == "maintain" %}
+  <div class="notice notice--ok"><span>{{ icon("check") }} You've reached your goal. Your target is now your estimated maintenance, to hold your weight steady.</span></div>
+  {% elif wk.mode == "break" %}
+  <div class="notice notice--ok"><span>{{ icon("leaf") }} Diet break week: eat at maintenance. The deficit resumes on Sunday, {{ next_week.strftime("%b ") ~ next_week.day }}. The scale may rise a little from water and stored carbohydrate; that isn't fat.</span></div>
+  {% endif %}
+  {% if wk.capped %}
+  <div class="notice notice--warn"><span>{{ icon("alert") }} Reaching your goal by {{ plan.goal_date.strftime("%b ") ~ plan.goal_date.day }} would mean losing more than 1% of your weight a week. The plan holds you to 1%{% if status.finish_date %}, which gets you there around {{ status.finish_date.strftime("%b ") ~ status.finish_date.day ~ status.finish_date.strftime(", %Y") }}{% endif %}.</span></div>
+  {% endif %}
+  {% if wk.past_goal_date %}
+  <div class="notice notice--warn"><span>{{ icon("clock") }} Your goal date has passed. The plan continues at 0.5% a week; edit the plan to set a new date.</span></div>
+  {% endif %}
+  {% if wk.floored %}
+  <div class="notice notice--warn"><span>{{ icon("alert") }} This week's target is held at the minimum of {{ "{:,.0f}".format(wk.kcal) }} kcal, so you'll lose a bit more slowly than planned.</span></div>
+  {% endif %}
+  {% if manual_override %}
+  <div class="notice">
+    <span>You set this week's target by hand ({{ "{:,.0f}".format(active_target.kcal) }} kcal). The plan takes over again on {{ next_week.strftime("%b ") ~ next_week.day }}.</span>
+    <form method="post" action="/targets/plan/apply" class="inline-form">
+      <button type="submit" class="btn btn--soft btn--sm">Use plan's {{ "{:,.0f}".format(wk.kcal) }} kcal now</button>
+    </form>
+  </div>
+  {% endif %}
+
+  <div class="stats plan-stats">
+    <div class="stat">
+      <div class="stat-label">Trend weight</div>
+      <div class="stat-value">{{ "%.1f"|format(u(status.current_kg)) }} <small>{{ unit }}</small></div>
+      <div class="stat-sub">Started at {{ "%.1f"|format(u(plan.start_weight_kg)) }}</div>
+    </div>
+    <div class="stat">
+      <div class="stat-label">Goal</div>
+      <div class="stat-value">{{ "%.1f"|format(u(plan.goal_weight_kg)) }} <small>{{ unit }}</small></div>
+      <div class="stat-sub">By {{ plan.goal_date.strftime("%b ") ~ plan.goal_date.day ~ plan.goal_date.strftime(", %Y") }}</div>
+    </div>
+    <div class="stat">
+      <div class="stat-label">Today's target</div>
+      <div class="stat-value">{{ "{:,.0f}".format(active_target.kcal) if active_target else "—" }} <small>kcal</small></div>
+      <div class="stat-sub">
+        {%- if active_target and active_target.source == "plan_break" %}Diet break
+        {%- elif active_target and active_target.source == "plan" %}Set by the plan
+        {%- else %}Set by hand{% endif %}</div>
+    </div>
+    <div class="stat">
+      <div class="stat-label">Maintenance estimate</div>
+      <div class="stat-value">{{ "{:,.0f}".format(status.tdee.kcal) }} <small>kcal</small></div>
+      <div class="stat-sub">
+        {%- if status.tdee.observed %}{{ (status.tdee.confidence * 100)|round|int }}% from your last {{ status.tdee.observed.logged_days }} logged days
+        {%- else %}Formula only, until 2 weeks of logs{% endif %}</div>
+    </div>
+    <div class="stat">
+      <div class="stat-label">Pace this week</div>
+      <div class="stat-value">{% if wk.mode == "deficit" %}{{ "%.1f"|format(u(wk.weekly_loss_kg)) }} <small>{{ unit }}/week</small>{% else %}0 <small>{{ unit }}/week</small>{% endif %}</div>
+      <div class="stat-sub">{% if wk.mode == "deficit" %}{{ "%.2f"|format(wk.weekly_loss_kg / status.current_kg * 100) }}% of body weight{% elif wk.mode == "break" %}Diet break{% else %}Maintaining{% endif %}</div>
+    </div>
+    <div class="stat">
+      <div class="stat-label">Projected finish</div>
+      <div class="stat-value">{% if status.finish_date %}{{ status.finish_date.strftime("%b ") ~ status.finish_date.day }}{% else %}—{% endif %}</div>
+      <div class="stat-sub">{% if status.finish_date %}{{ status.finish_date.year }}{% if wk.mode != "maintain" %} · {{ "%.1f"|format(u(status.current_kg - plan.goal_weight_kg)) }} {{ unit }} to go{% endif %}{% else %}Beyond 5 years at this pace{% endif %}</div>
+    </div>
+  </div>
+
+  {% if kcal_first and kcal_last and kcal_first != kcal_last %}
+  <p class="plan-note">As your weight falls you burn less, so your target steps down from {{ "{:,.0f}".format(kcal_first) }} kcal now to about {{ "{:,.0f}".format(kcal_last) }} kcal near your goal. It's recalculated every Sunday from your weigh-ins and food logs.</p>
+  {% else %}
+  <p class="plan-note">Your target is recalculated every Sunday from your weigh-ins and food logs.</p>
+  {% endif %}
+
+  {% include "partials/weight_chart.html" %}
+
+  <details class="disclosure mt">
+    <summary>{{ icon("chevron-right", cls="chev") }} Week-by-week projection</summary>
+    <div class="disclosure-body table-wrap">
+      <table class="table">
+        <thead><tr><th>Week of</th><th class="right">Target</th><th class="right">Weight at start</th><th></th></tr></thead>
+        <tbody>
+          {% for w in status.path %}
+          <tr>
+            <td class="nowrap">{{ w.week_start.strftime("%b ") ~ w.week_start.day ~ w.week_start.strftime(", %Y") }}</td>
+            <td class="right"><strong>{{ "{:,.0f}".format(w.kcal) }}</strong> kcal</td>
+            <td class="right">{{ "%.1f"|format(u(w.weight_kg)) }} {{ unit }}</td>
+            <td>{% if w.mode == "break" %}<span class="badge badge--break">Diet break</span>{% elif w.mode == "maintain" %}<span class="badge badge--plan">Goal reached</span>{% endif %}</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </details>
+
+  <details class="disclosure mt">
+    <summary>{{ icon("chevron-right", cls="chev") }} Edit plan</summary>
+    <div class="disclosure-body">{{ plan_form(form, true) }}</div>
+  </details>
+</section>
+
+<section class="card card--flush">
+  <header class="card-header"><h2>Recent weigh-ins</h2><span class="meta">Log your weight on the Today page</span></header>
+  {% if recent_weights %}
+  <div class="table-wrap">
+    <table class="table">
+      <tbody>
+        {% for e in recent_weights %}
+        <tr>
+          <td class="nowrap"><a class="link-plain" href="/day/{{ e.date.isoformat() }}">{{ e.date.strftime("%a, %b ") ~ e.date.day }}</a></td>
+          <td class="right">{{ "%.1f"|format(e.value) }} {{ unit }}</td>
+          <td class="right">
+            <form method="post" action="/weight/{{ e.id }}/delete" class="inline-form">
+              <button type="submit" class="btn btn--ghost btn--danger btn--icon btn--sm" aria-label="Delete weigh-in for {{ e.date }}">{{ icon("trash") }}</button>
+            </form>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  <p class="muted card-pad">No weigh-ins yet.</p>
+  {% endif %}
+</section>
+
+{% else %}
+<section class="card plan">
+  <header class="card-header"><h2>Plan a goal weight</h2></header>
+  <p class="plan-intro">Set a goal weight and date, and the app works out your daily calories. It starts from a standard formula for your maintenance calories, then corrects it each week from your weigh-ins and food logs, so the target fits your actual metabolism. Your pace is kept to at most 1% of body weight a week to protect muscle.</p>
+  {{ plan_form(form, false) }}
+</section>
+{% endif %}
 
 <form method="post" action="/targets" class="card">
-  <h3 class="section-title">New target</h3>
-  <div class="form-grid">
+  <h3 class="section-title">Set a target by hand</h3>
+  {% if plan %}<p class="hint">This overrides the plan until it recalculates next Sunday.</p>{% endif %}
+  <div class="form-grid mt">
     <div class="field">
       <label for="effective_from">Effective from</label>
       <input type="date" id="effective_from" name="effective_from" value="{{ today.isoformat() }}" required>
@@ -23,7 +268,7 @@
     ] %}
     <div class="field">
       <label for="{{ name }}">{{ label }}</label>
-      <input type="number" id="{{ name }}" name="{{ name }}" step="1" min="0" value="{{ current[name] if current else default }}" required>
+      <input type="number" id="{{ name }}" name="{{ name }}" step="1" min="0" value="{{ n(current[name]) if current else default }}" required>
     </div>
     {% endfor %}
   </div>
@@ -41,7 +286,10 @@
     <tbody>
       {% for t in history %}
       <tr>
-        <td class="nowrap">{{ t.effective_from }}{% if loop.first %} <span class="badge badge--usda">Latest</span>{% endif %}</td>
+        <td class="nowrap">{{ t.effective_from }}
+          {%- if t.source == "plan" %} <span class="badge badge--plan">Plan</span>
+          {%- elif t.source == "plan_break" %} <span class="badge badge--break">Diet break</span>{% endif %}
+          {%- if loop.first %} <span class="badge badge--usda">Latest</span>{% endif %}</td>
         <td class="right"><strong>{{ n(t.kcal) }}</strong></td>
         <td class="right">{{ n(t.fat_g) }} g</td>
         <td class="right">{{ n(t.carbs_g) }} g</td>

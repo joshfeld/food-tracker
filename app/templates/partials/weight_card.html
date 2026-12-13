@@ -1,0 +1,29 @@
+{#- The Day page's weigh-in card. Expects `wc` from weight_card_context(); swaps itself on save. -#}
+<section class="card weight-card" id="weight-card">
+  <form class="weight-form" method="post" action="/weight"
+        hx-post="/weight" hx-target="#weight-card" hx-swap="outerHTML">
+    <input type="hidden" name="date" value="{{ wc.day.isoformat() }}">
+    <input type="hidden" name="next" value="/day/{{ wc.day.isoformat() }}">
+    <div class="field">
+      <label for="weight-input">Weight ({{ wc.unit }})</label>
+      <div class="weight-input-row">
+        <input type="number" id="weight-input" name="weight" step="0.1" min="0" inputmode="decimal"
+               value="{{ wc.weight if wc.weight is not none else '' }}" placeholder="Weigh-in" required>
+        <button class="btn btn--soft" type="submit">{{ "Update" if wc.weight is not none else "Save" }}</button>
+      </div>
+    </div>
+  </form>
+  <div class="weight-trend">
+    {% if wc.trend is not none %}
+    <div class="stat-label">Trend</div>
+    <div class="weight-trend-value">{{ "%.1f"|format(wc.trend) }} <small>{{ wc.unit }}</small></div>
+    {% if wc.week_change is not none %}
+    <div class="small muted">{{ "%+.1f"|format(wc.week_change) }} {{ wc.unit }} from a week earlier</div>
+    {% endif %}
+    {% elif not wc.has_plan %}
+    <p class="small muted">Weigh in each morning, before eating, for the steadiest trend.</p>
+    {% endif %}
+    {% if not wc.has_plan %}<a href="/targets" class="small">Set up a weight-loss plan</a>{% endif %}
+  </div>
+  {% if error %}<p class="weight-error" role="alert">{{ error }}</p>{% endif %}
+</section>

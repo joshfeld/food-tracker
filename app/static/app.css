@@ -35,6 +35,9 @@
   --c-protein: #e2457a;
   --c-sugar: #8b5cf6;
 
+  --chart-trend: #0f9d6b;
+  --chart-plan: #3b82f6;
+
   --radius-sm: 6px;
   --radius: 10px;
   --radius-lg: 14px;
@@ -75,6 +78,9 @@
     --c-carbs: #60a5fa;
     --c-protein: #f472b6;
     --c-sugar: #a78bfa;
+
+    --chart-trend: #2cb47f;
+    --chart-plan: #4b8fef;
 
     --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.4);
     --shadow: 0 1px 3px rgba(0, 0, 0, 0.45);
@@ -359,6 +365,7 @@ input:focus, select:focus, textarea:focus {
   color: var(--text-muted);
 }
 .field .hint { font-size: 0.8rem; color: var(--text-subtle); }
+p.hint { font-size: 0.82rem; color: var(--text-muted); max-width: 46rem; }
 
 .form-grid {
   display: grid;
@@ -561,6 +568,8 @@ input:focus, select:focus, textarea:focus {
   background: var(--surface-2);
 }
 .badge--usda { color: var(--c-carbs); background: color-mix(in srgb, var(--c-carbs) 12%, transparent); }
+.badge--plan { color: var(--accent); background: var(--accent-soft); }
+.badge--break { color: var(--c-sugar); background: color-mix(in srgb, var(--c-sugar) 12%, transparent); }
 
 /* ---------- Day summary ---------- */
 .summary {
@@ -892,3 +901,77 @@ input:focus, select:focus, textarea:focus {
 /* ---------- Google Health ---------- */
 .setup-steps { margin: 0; padding-left: 1.25rem; line-height: 1.6; }
 .setup-steps li + li { margin-top: 0.4rem; }
+
+/* ---------- Weight card (Day page) ---------- */
+.weight-card {
+  display: grid;
+  grid-template-columns: minmax(0, 18rem) 1fr;
+  gap: 1rem 2rem;
+  align-items: end;
+}
+.weight-input-row { display: flex; gap: 0.5rem; }
+.weight-trend { display: grid; gap: 0.1rem; }
+.weight-trend-value { font-size: 1.25rem; font-weight: 700; letter-spacing: -0.02em; }
+.weight-trend-value small { font-size: 0.8rem; font-weight: 500; color: var(--text-muted); }
+.weight-error { grid-column: 1 / -1; font-size: 0.85rem; color: var(--danger); }
+@media (max-width: 560px) { .weight-card { grid-template-columns: 1fr; } }
+
+/* ---------- Weight-loss plan (Targets page) ---------- */
+.plan-intro { color: var(--text-muted); margin-bottom: 1.25rem; max-width: 46rem; }
+.plan .notice { margin: 0 0 1rem; }
+.plan-stats { margin: 0 0 1rem; }
+.plan-stats .stat { box-shadow: none; background: var(--surface-2); border-color: transparent; }
+.stat-sub { margin-top: 0.15rem; font-size: 0.78rem; color: var(--text-muted); }
+.plan-note { font-size: 0.88rem; color: var(--text-muted); margin-bottom: 1rem; }
+.plan-check { margin-top: 0.9rem; padding: 0.6rem 0.85rem; font-size: 0.88rem; border-radius: var(--radius); background: var(--surface-2); }
+.plan-check.is-warn { background: color-mix(in srgb, var(--warn) 16%, transparent); }
+.field--wide { grid-column: span 2; }
+@media (max-width: 560px) { .field--wide { grid-column: auto; } .stats.plan-stats { grid-template-columns: repeat(2, 1fr); } }
+.diet-breaks { display: flex; align-items: center; gap: 0.6rem; flex-wrap: wrap; font-size: 0.9rem; }
+.input-narrow { width: 4.5rem !important; }
+.card-pad { padding: 0 1.25rem 1.25rem; }
+.plan form .section-title:first-child { margin-top: 0.5rem; }
+
+/* ---------- Chart ---------- */
+.chart { margin: 0; }
+.chart-plot { position: relative; }
+.chart svg { display: block; width: 100%; height: auto; overflow: visible; }
+.chart svg:focus-visible { box-shadow: var(--ring); }
+.chart-grid { stroke: var(--border); stroke-width: 1; }
+.chart-axis { stroke: var(--border-strong); stroke-width: 1; }
+.chart-today { stroke: var(--border-strong); stroke-width: 1; }
+.chart-tick { font-size: 11px; fill: var(--text-subtle); font-variant-numeric: tabular-nums; }
+.chart-ref { stroke: var(--text-muted); stroke-width: 1.5; stroke-dasharray: 6 4; }
+.chart-ref-label { font-size: 11px; font-weight: 600; fill: var(--text-muted); }
+.chart-break { fill: color-mix(in srgb, var(--c-sugar) 7%, transparent); }
+.chart-trend { fill: none; stroke: var(--chart-trend); stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
+.chart-proj { fill: none; stroke: var(--chart-plan); stroke-width: 2; stroke-dasharray: 5 4; stroke-linejoin: round; stroke-linecap: round; }
+.chart-dot { fill: var(--text-subtle); stroke: var(--surface); stroke-width: 1.5; }
+.chart-crosshair { stroke: var(--text-muted); stroke-width: 1; pointer-events: none; }
+.chart-tooltip {
+  position: absolute;
+  top: 0;
+  z-index: 5;
+  min-width: 9rem;
+  padding: 0.5rem 0.65rem;
+  font-size: 0.8rem;
+  line-height: 1.35;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow-lg);
+  pointer-events: none;
+}
+.chart-tooltip .tt-date { color: var(--text-muted); margin-bottom: 0.25rem; }
+.chart-tooltip .tt-row { display: flex; align-items: center; gap: 0.45rem; }
+.chart-tooltip .tt-row strong { font-variant-numeric: tabular-nums; }
+.chart-tooltip .tt-row span { color: var(--text-muted); }
+.chart-legend { display: flex; gap: 1rem; flex-wrap: wrap; margin-top: 0.5rem; font-size: 0.8rem; color: var(--text-muted); }
+.chart-legend span { display: inline-flex; align-items: center; gap: 0.4rem; }
+.key { display: inline-block; flex-shrink: 0; }
+.key--trend, .key--plan, .key--ref, .tt-key { width: 1rem; height: 0; border-top: 2px solid var(--chart-trend); }
+.key--plan, .tt-key--plan { border-top-style: dashed; border-top-color: var(--chart-plan); }
+.key--ref { border-top: 1.5px dashed var(--text-muted); }
+.key--dot, .tt-key--weigh { width: 0.5rem; height: 0.5rem; border: 0; border-radius: 50%; background: var(--text-subtle); }
+.key--break { width: 0.8rem; height: 0.8rem; border-radius: 3px; background: color-mix(in srgb, var(--c-sugar) 22%, transparent); }
+.tt-key--kcal { width: 1rem; border-top-color: transparent; }

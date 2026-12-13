@@ -15,6 +15,8 @@
 </header>
 
 {% include "partials/progress.html" %}
+{% set wc = weight_card %}
+{% include "partials/weight_card.html" %}
 
 {% if google_status == "needs_reconnect" %}
 <div class="notice notice--warn" role="status">

@@ -1,6 +1,6 @@
 # Food Tracker
 
-A personal, self-hosted food and calorie tracker. Tracks calories, fat, carbs, protein, and sugar. Supports custom foods, multi-ingredient recipes with per-serving math, daily macro targets, meal-type tagging, favorites, weekly/monthly history, and lookup against the free USDA FoodData Central API.
+A personal, self-hosted food and calorie tracker. Tracks calories, fat, carbs, protein, and sugar. Supports custom foods, multi-ingredient recipes with per-serving math, daily macro targets, a weight-loss planner that sets those targets for you, meal-type tagging, favorites, weekly/monthly history, and lookup against the free USDA FoodData Central API.
 
 Single user, runs locally via Docker.
 
@@ -27,6 +27,20 @@ Data is persisted in the named Docker volume `food-tracker-data`. To back it up:
 ```bash
 docker run --rm -v food-tracker-data:/data -v "$PWD":/out alpine cp /data/app.db /out/app.db.backup
 ```
+
+## Weight-loss plan
+
+On **Targets**, enter a goal weight and goal date and the app sets your daily calorie and macro targets, recalculating them every Sunday. Log your weight on the **Today** page, ideally each morning.
+
+How the target is worked out:
+
+- Maintenance calories start from the Mifflin-St Jeor equation times your activity level. After two weeks of food logs and weigh-ins, the app also back-calculates what you actually burn from your intake and your smoothed weight trend, and leans on that more as data builds up (fully after four weeks of logs).
+- Each week it plans a steady percentage loss from your current trend weight to the goal by the goal date. As your weight falls you burn less, so the target steps down over time.
+- The pace is capped at 1% of body weight per week to protect muscle, and calories never go below 1,200 (women) or 1,500 (men). If the goal date needs a faster pace, the page shows when you'd get there at 1%.
+- Protein is set per kilogram of goal weight (1.6 g by default), fat as a share of calories (30%), sugar capped at 10% of calories, and carbs fill the rest. All three are adjustable.
+- Optional diet breaks put a week at maintenance after every few weeks of dieting; the other weeks run a slightly bigger deficit to stay on schedule.
+
+The new target is saved automatically at your first visit each week. A target you set by hand overrides the plan until the following Sunday. This is a planning aid, not medical advice.
 
 ## Google Health sync (optional)
 
