@@ -238,3 +238,34 @@ def test_recipe_per_serving_math(client):
     # & is HTML-escaped in rendered output
     assert "Chicken &amp; rice" in day_html
     assert "566" in day_html  # rounded display
+
+
+def test_usda_food_without_calorie_data_cannot_be_imported(client, monkeypatch):
+    import json
+    from pathlib import Path
+
+    from app.services import usda
+
+    oil = usda._normalize_detail(
+        json.loads((Path(__file__).parent / "fixtures" / "usda" / "detail_foundation_olive_oil.json").read_text())
+    )
+
+    async def fake_search(self, query, page_size=25):
+        return [oil]
+
+    async def fake_get(self, fdc_id):
+        return oil
+
+    monkeypatch.setattr(usda.UsdaClient, "search", fake_search)
+    monkeypatch.setattr(usda.UsdaClient, "get", fake_get)
+
+    # Search results show the entry but offer no import button for it
+    html = client.get("/foods/search-usda", params={"q": "olive oil"}).text
+    assert "Oil, olive, extra virgin" in html
+    assert "No calorie data" in html
+    assert f"/foods/import-usda/{oil.fdc_id}" not in html
+
+    # Posting the import directly is refused instead of saving a 0 kcal food
+    r = client.post(f"/foods/import-usda/{oil.fdc_id}", follow_redirects=False)
+    assert r.status_code == 422
+    assert client.get("/api/foods").json() == []

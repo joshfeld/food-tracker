@@ -42,3 +42,71 @@ def test_branded_search_hit_scales_per100g_up_to_label_serving():
     assert abs(food.kcal_per_serving - 410 * 0.42) < 1e-6
     assert abs(food.fat_per_serving - 8 * 0.42) < 1e-6
     assert abs(food.protein_per_serving - 7 * 0.42) < 1e-6
+
+
+# ---- Foundation foods ----
+# USDA's newer "Foundation" entries use different nutrient numbers than SR Legacy /
+# Branded: energy comes as Atwater factors (958/957) instead of 208, total sugars as
+# 269.3 instead of 269, and fat sometimes only as NLEA fat (298). Some entries have
+# no energy at all. The fixtures are trimmed copies of real FoodData Central payloads.
+
+
+def _detail(name):
+    return _normalize_detail(json.loads((FIX / name).read_text()))
+
+
+def test_foundation_detail_uses_atwater_specific_energy():
+    food = _detail("detail_foundation_chicken.json")
+    assert food.fdc_id == 2646171
+    assert food.has_energy is True
+    assert abs(food.kcal_per_serving - 149.306475) < 1e-6  # 958, preferred over 957 (144.07)
+    assert food.protein_per_serving == 18.6125
+    assert food.fat_per_serving == 7.916
+    assert food.serving_grams == 100.0
+
+
+def test_foundation_detail_reads_total_sugars():
+    food = _detail("detail_foundation_potato.json")
+    assert abs(food.kcal_per_serving - 73.373425) < 1e-6
+    assert food.sugar_per_serving == 0.6639  # nutrient 269.3
+    assert food.carbs_per_serving == 16.27
+
+
+def test_foundation_search_hits_use_atwater_energy():
+    data = json.loads((FIX / "search_foundation.json").read_text())
+    thigh, breast = (_normalize_search_hit(h) for h in data["foods"])
+    assert thigh.kcal_per_serving == 149.0
+    assert breast.kcal_per_serving == 112.0
+    assert thigh.has_energy and breast.has_energy
+
+
+def test_foundation_food_without_energy_is_flagged_and_reads_nlea_fat():
+    oil = _detail("detail_foundation_olive_oil.json")
+    assert oil.has_energy is False
+    assert oil.kcal_per_serving == 0.0
+    assert oil.fat_per_serving == 93.7  # nutrient 298, no 204 present
+
+    mayo = _detail("detail_foundation_mayo.json")  # only protein is reported
+    assert mayo.has_energy is False
+
+
+def test_standard_energy_wins_over_atwater_and_kilojoules():
+    hit = {
+        "fdcId": 1, "description": "x", "dataType": "SR Legacy",
+        "foodNutrients": [
+            {"nutrientNumber": "958", "value": 120.0},
+            {"nutrientNumber": "268", "value": 999.0},
+            {"nutrientNumber": "208", "value": 100.0},
+        ],
+    }
+    assert _normalize_search_hit(hit).kcal_per_serving == 100.0
+
+
+def test_energy_falls_back_to_kilojoules():
+    hit = {
+        "fdcId": 1, "description": "x", "dataType": "Foundation",
+        "foodNutrients": [{"nutrientNumber": "268", "value": 418.4}],
+    }
+    food = _normalize_search_hit(hit)
+    assert food.has_energy is True
+    assert abs(food.kcal_per_serving - 100.0) < 1e-9

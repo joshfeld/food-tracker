@@ -1,0 +1,30 @@
+{
+  "fdcId": 2758986,
+  "description": "Mayonnaise, Regular",
+  "dataType": "Foundation",
+  "foodNutrients": [
+    {
+      "nutrient": {
+        "number": "202",
+        "name": "Nitrogen",
+        "unitName": "g"
+      },
+      "amount": 0.2
+    },
+    {
+      "nutrient": {
+        "number": "203",
+        "name": "Protein",
+        "unitName": "g"
+      },
+      "amount": 1.25
+    },
+    {
+      "nutrient": {
+        "number": "950",
+        "name": "Lipids",
+        "unitName": "g"
+      }
+    }
+  ]
+}

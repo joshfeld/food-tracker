@@ -1,0 +1,63 @@
+{
+  "fdcId": 2346402,
+  "description": "Potatoes, red, without skin, raw",
+  "dataType": "Foundation",
+  "foodNutrients": [
+    {
+      "nutrient": {
+        "number": "957",
+        "name": "Energy (Atwater General Factors)",
+        "unitName": "kcal"
+      },
+      "amount": 75.5575
+    },
+    {
+      "nutrient": {
+        "number": "958",
+        "name": "Energy (Atwater Specific Factors)",
+        "unitName": "kcal"
+      },
+      "amount": 73.373425
+    },
+    {
+      "nutrient": {
+        "number": "202",
+        "name": "Nitrogen",
+        "unitName": "g"
+      },
+      "amount": 0.33
+    },
+    {
+      "nutrient": {
+        "number": "203",
+        "name": "Protein",
+        "unitName": "g"
+      },
+      "amount": 2.0625
+    },
+    {
+      "nutrient": {
+        "number": "204",
+        "name": "Total lipid (fat)",
+        "unitName": "g"
+      },
+      "amount": 0.2475
+    },
+    {
+      "nutrient": {
+        "number": "205",
+        "name": "Carbohydrate, by difference",
+        "unitName": "g"
+      },
+      "amount": 16.27
+    },
+    {
+      "nutrient": {
+        "number": "269.3",
+        "name": "Sugars, Total",
+        "unitName": "g"
+      },
+      "amount": 0.6639
+    }
+  ]
+}

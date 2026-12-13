@@ -1,0 +1,22 @@
+{
+  "fdcId": 748608,
+  "description": "Oil, olive, extra virgin",
+  "dataType": "Foundation",
+  "foodNutrients": [
+    {
+      "nutrient": {
+        "number": "298",
+        "name": "Total fat (NLEA)",
+        "unitName": "g"
+      },
+      "amount": 93.7
+    },
+    {
+      "nutrient": {
+        "number": "950",
+        "name": "Lipids",
+        "unitName": "g"
+      }
+    }
+  ]
+}

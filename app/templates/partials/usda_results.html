@@ -16,12 +16,16 @@
           {%- if r.serving_label and r.serving_grams %} ({{ n(r.serving_grams) }} g){% endif -%}
         </span>
       </td>
-      <td class="right nowrap"><strong>{{ n(r.kcal_per_serving|round(1)) }}</strong></td>
+      <td class="right nowrap">{% if r.has_energy %}<strong>{{ n(r.kcal_per_serving|round(1)) }}</strong>{% else %}<span class="subtle">—</span>{% endif %}</td>
       <td class="hide-sm">{{ chips({"fat": r.fat_per_serving|round(1), "carbs": r.carbs_per_serving|round(1), "protein": r.protein_per_serving|round(1), "sugar": r.sugar_per_serving|round(1)}, kcal=false) }}</td>
       <td class="shrink">
+        {% if r.has_energy %}
         <form method="post" action="/foods/import-usda/{{ r.fdc_id }}" hx-post="/foods/import-usda/{{ r.fdc_id }}" hx-swap="outerHTML" class="inline-form">
           <button type="submit" class="btn btn--soft btn--sm">{{ icon("download") }} Import</button>
         </form>
+        {% else %}
+        <button type="button" class="btn btn--sm" disabled title="USDA has no calorie data for this entry. Try a similar result instead.">No calorie data</button>
+        {% endif %}
       </td>
     </tr>
     {% endfor %}

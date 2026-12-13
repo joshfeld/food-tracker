@@ -1,0 +1,62 @@
+{
+  "fdcId": 2646171,
+  "description": "Chicken, thigh, boneless, skinless, raw",
+  "dataType": "Foundation",
+  "foodNutrients": [
+    {
+      "nutrient": {
+        "number": "957",
+        "name": "Energy (Atwater General Factors)",
+        "unitName": "kcal"
+      },
+      "amount": 144.07
+    },
+    {
+      "nutrient": {
+        "number": "958",
+        "name": "Energy (Atwater Specific Factors)",
+        "unitName": "kcal"
+      },
+      "amount": 149.306475
+    },
+    {
+      "nutrient": {
+        "number": "202",
+        "name": "Nitrogen",
+        "unitName": "g"
+      },
+      "amount": 2.978
+    },
+    {
+      "nutrient": {
+        "number": "203",
+        "name": "Protein",
+        "unitName": "g"
+      },
+      "amount": 18.6125
+    },
+    {
+      "nutrient": {
+        "number": "204",
+        "name": "Total lipid (fat)",
+        "unitName": "g"
+      },
+      "amount": 7.916
+    },
+    {
+      "nutrient": {
+        "number": "205",
+        "name": "Carbohydrate, by difference",
+        "unitName": "g"
+      },
+      "amount": 0
+    },
+    {
+      "nutrient": {
+        "number": "950",
+        "name": "Lipids",
+        "unitName": "g"
+      }
+    }
+  ]
+}

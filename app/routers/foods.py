@@ -198,6 +198,8 @@ async def import_usda(fdc_id: int, request: Request, session: Session = Depends(
             data = await client.get(fdc_id)
         finally:
             await client.aclose()
+        if not data.has_energy:
+            raise HTTPException(422, "USDA has no calorie data for this food")
         existing = Food(
             name=data.name,
             brand=data.brand,

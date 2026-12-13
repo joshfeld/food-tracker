@@ -12,6 +12,13 @@ each `UsdaFood` exposes per-serving macros along with the grams in that serving.
   directly. When the unit is not grams (e.g., fl oz), we can't safely convert,
   so we fall back to the 100 g default — leaving the macros as USDA reported
   them, which the user can rescale by editing the food.
+
+Foundation foods use different nutrient numbers than SR Legacy / Branded:
+energy is reported as Atwater energy (958 / 957) rather than 208, total sugars
+as 269.3 rather than 269, and fat sometimes only as NLEA total fat (298). We
+fall back through those. Some Foundation entries are partial lab profiles with
+no energy value at all; those get `has_energy = False` so they are never saved
+as a 0 kcal food.
 """
 from __future__ import annotations
 
@@ -26,10 +33,17 @@ BASE_URL = "https://api.nal.usda.gov/fdc/v1"
 
 # USDA nutrient numbers (the stable identifier across data types)
 NUTRIENT_KCAL = "208"
+NUTRIENT_KCAL_ATWATER_SPECIFIC = "958"  # Foundation foods
+NUTRIENT_KCAL_ATWATER_GENERAL = "957"  # Foundation foods
+NUTRIENT_KJ = "268"
 NUTRIENT_FAT = "204"
+NUTRIENT_FAT_NLEA = "298"  # Foundation foods that lack 204
 NUTRIENT_CARBS = "205"
 NUTRIENT_PROTEIN = "203"
 NUTRIENT_SUGAR = "269"
+NUTRIENT_SUGAR_TOTAL = "269.3"  # Foundation foods
+
+KJ_PER_KCAL = 4.184
 
 
 @dataclass
@@ -44,6 +58,8 @@ class UsdaFood:
     sugar_per_serving: float
     serving_grams: float
     serving_label: str | None
+    # False when USDA reports no energy value, so kcal_per_serving is unknown (not 0)
+    has_energy: bool = True
 
 
 def _serving_grams(serving_size: float | None, serving_unit: str | None) -> float | None:
@@ -80,6 +96,23 @@ def _extract_nutrients(food_json: dict[str, Any]) -> dict[str, float]:
     return out
 
 
+def _first(raw: dict[str, float], *numbers: str) -> float | None:
+    """The value of the first nutrient number present in `raw`."""
+    for number in numbers:
+        if number in raw:
+            return raw[number]
+    return None
+
+
+def _energy_kcal(raw: dict[str, float]) -> float | None:
+    """kcal from the standard energy value, else Atwater energy, else kJ; None if absent."""
+    kcal = _first(raw, NUTRIENT_KCAL, NUTRIENT_KCAL_ATWATER_SPECIFIC, NUTRIENT_KCAL_ATWATER_GENERAL)
+    if kcal is not None:
+        return kcal
+    kj = raw.get(NUTRIENT_KJ)
+    return kj / KJ_PER_KCAL if kj is not None else None
+
+
 def _build(food_json: dict[str, Any], raw: dict[str, float]) -> UsdaFood:
     """Build a UsdaFood from raw nutrient values + the JSON's serving metadata.
 
@@ -100,17 +133,19 @@ def _build(food_json: dict[str, Any], raw: dict[str, float]) -> UsdaFood:
             household = food_json.get("householdServingFullText")
             serving_label = household.strip() if isinstance(household, str) and household.strip() else f"{size:g} g"
 
+    kcal = _energy_kcal(raw)
     return UsdaFood(
         fdc_id=fdc_id,
         name=name,
         brand=brand,
-        kcal_per_serving=raw.get(NUTRIENT_KCAL, 0.0),
-        fat_per_serving=raw.get(NUTRIENT_FAT, 0.0),
+        kcal_per_serving=kcal or 0.0,
+        fat_per_serving=_first(raw, NUTRIENT_FAT, NUTRIENT_FAT_NLEA) or 0.0,
         carbs_per_serving=raw.get(NUTRIENT_CARBS, 0.0),
         protein_per_serving=raw.get(NUTRIENT_PROTEIN, 0.0),
-        sugar_per_serving=raw.get(NUTRIENT_SUGAR, 0.0),
+        sugar_per_serving=_first(raw, NUTRIENT_SUGAR, NUTRIENT_SUGAR_TOTAL) or 0.0,
         serving_grams=serving_grams,
         serving_label=serving_label,
+        has_energy=kcal is not None,
     )
 
 

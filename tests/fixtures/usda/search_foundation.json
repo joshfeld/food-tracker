@@ -1,0 +1,91 @@
+{
+  "totalHits": 2,
+  "foods": [
+    {
+      "fdcId": 2646171,
+      "description": "Chicken, thigh, boneless, skinless, raw",
+      "dataType": "Foundation",
+      "foodNutrients": [
+        {
+          "nutrientNumber": "202",
+          "nutrientName": "Nitrogen",
+          "unitName": "G",
+          "value": 2.98
+        },
+        {
+          "nutrientNumber": "204",
+          "nutrientName": "Total lipid (fat)",
+          "unitName": "G",
+          "value": 7.92
+        },
+        {
+          "nutrientNumber": "957",
+          "nutrientName": "Energy (Atwater General Factors)",
+          "unitName": "KCAL",
+          "value": 144
+        },
+        {
+          "nutrientNumber": "203",
+          "nutrientName": "Protein",
+          "unitName": "G",
+          "value": 18.6
+        },
+        {
+          "nutrientNumber": "205",
+          "nutrientName": "Carbohydrate, by difference",
+          "unitName": "G",
+          "value": 0.0
+        },
+        {
+          "nutrientNumber": "958",
+          "nutrientName": "Energy (Atwater Specific Factors)",
+          "unitName": "KCAL",
+          "value": 149
+        }
+      ]
+    },
+    {
+      "fdcId": 2646170,
+      "description": "Chicken, breast, boneless, skinless, raw",
+      "dataType": "Foundation",
+      "foodNutrients": [
+        {
+          "nutrientNumber": "202",
+          "nutrientName": "Nitrogen",
+          "unitName": "G",
+          "value": 3.6
+        },
+        {
+          "nutrientNumber": "204",
+          "nutrientName": "Total lipid (fat)",
+          "unitName": "G",
+          "value": 1.93
+        },
+        {
+          "nutrientNumber": "203",
+          "nutrientName": "Protein",
+          "unitName": "G",
+          "value": 22.5
+        },
+        {
+          "nutrientNumber": "205",
+          "nutrientName": "Carbohydrate, by difference",
+          "unitName": "G",
+          "value": 0.0
+        },
+        {
+          "nutrientNumber": "957",
+          "nutrientName": "Energy (Atwater General Factors)",
+          "unitName": "KCAL",
+          "value": 106
+        },
+        {
+          "nutrientNumber": "958",
+          "nutrientName": "Energy (Atwater Specific Factors)",
+          "unitName": "KCAL",
+          "value": 112
+        }
+      ]
+    }
+  ]
+}
