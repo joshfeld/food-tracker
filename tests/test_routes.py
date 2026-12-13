@@ -269,3 +269,31 @@ def test_usda_food_without_calorie_data_cannot_be_imported(client, monkeypatch):
     r = client.post(f"/foods/import-usda/{oil.fdc_id}", follow_redirects=False)
     assert r.status_code == 422
     assert client.get("/api/foods").json() == []
+
+
+def test_usda_import_tells_foods_list_to_refresh(client, monkeypatch):
+    import json
+    from pathlib import Path
+
+    from app.services import usda
+
+    skippy = usda._normalize_detail(
+        json.loads((Path(__file__).parent / "fixtures" / "usda" / "detail_branded.json").read_text())
+    )
+
+    async def fake_get(self, fdc_id):
+        return skippy
+
+    monkeypatch.setattr(usda.UsdaClient, "get", fake_get)
+
+    # The Foods page has a listener that reloads the list on this event
+    page = client.get("/foods").text
+    assert 'hx-trigger="foods-changed from:body"' in page
+
+    r = client.post(f"/foods/import-usda/{skippy.fdc_id}", headers={"HX-Request": "true"})
+    assert r.status_code == 200
+    assert r.headers["HX-Trigger"] == "foods-changed"
+
+    # The list partial the listener fetches now includes the new food
+    rows = client.get("/foods", headers={"HX-Request": "true"}).text
+    assert "SKIPPY, NATURAL PEANUT BUTTER SPREAD WITH HONEY" in rows

@@ -217,10 +217,13 @@ async def import_usda(fdc_id: int, request: Request, session: Session = Depends(
         session.commit()
         session.refresh(existing)
     if is_htmx(request):
-        return templates.TemplateResponse(
+        response = templates.TemplateResponse(
             "partials/usda_imported.html",
             {"request": request, "food": existing},
         )
+        # The Foods page's list listens for this and reloads itself.
+        response.headers["HX-Trigger"] = "foods-changed"
+        return response
     return RedirectResponse("/foods", status_code=303)
 
 

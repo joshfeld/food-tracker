@@ -25,7 +25,7 @@
   </div>
 </details>
 
-<form class="toolbar">
+<form id="food-filters" class="toolbar">
   <div class="input-icon">
     {{ icon("search") }}
     <input
@@ -37,16 +37,19 @@
       hx-get="/foods"
       hx-trigger="keyup changed delay:200ms, search"
       hx-target="#food-list"
-      hx-include="[name=favorites]"
+      hx-include="#food-filters"
     >
   </div>
   <label class="check">
     <input type="checkbox" name="favorites" value="1" {% if favorites_only %}checked{% endif %}
-           hx-get="/foods" hx-target="#food-list" hx-include="[name=q]">
+           hx-get="/foods" hx-target="#food-list" hx-include="#food-filters">
     Favorites only
   </label>
 </form>
 
+{# Reloads the list (keeping the current filter) when a food is imported. #}
+<div hidden hx-get="/foods" hx-trigger="foods-changed from:body"
+     hx-target="#food-list" hx-include="#food-filters"></div>
 <div id="food-list" class="card card--flush">
   {% include "partials/food_rows.html" %}
 </div>
