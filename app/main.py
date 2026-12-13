@@ -3,7 +3,7 @@ from __future__ import annotations
 from fastapi import FastAPI
 from fastapi.staticfiles import StaticFiles
 
-from app.routers import foods, history, log, pages, recipes, targets
+from app.routers import foods, google, history, log, pages, recipes, targets
 
 
 def create_app() -> FastAPI:
@@ -15,6 +15,7 @@ def create_app() -> FastAPI:
     app.include_router(log.router)
     app.include_router(targets.router)
     app.include_router(history.router)
+    app.include_router(google.router)
     return app
 
 

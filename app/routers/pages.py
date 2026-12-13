@@ -11,6 +11,7 @@ from app.db import get_session
 from app.deps import templates, today_local
 from app.models import Food, MealType, Recipe
 from app.routers.targets import get_target_for
+from app.services import google_health
 from app.services.nutrition import day_totals, entries_for_day, group_by_meal, log_entry_macros
 
 router = APIRouter()
@@ -45,6 +46,8 @@ def day_view(day: date_cls, request: Request, session: Session = Depends(get_ses
                         "kind": e.kind.value,
                         "serving_label": (e.food.serving_label if e.food else None),
                         "macros": log_entry_macros(e).rounded(),
+                        "google_sync": e.google_sync,
+                        "google_error": e.google_error,
                     }
                     for e in meal_entries
                 ],
@@ -73,6 +76,7 @@ def day_view(day: date_cls, request: Request, session: Session = Depends(get_ses
             "prev_day": day - timedelta(days=1),
             "next_day": day + timedelta(days=1),
             "today": today_local(),
+            "google_status": google_health.get_status(session),
             "meals": meals,
             "totals": totals.rounded(),
             "target": target_view,

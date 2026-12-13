@@ -23,6 +23,12 @@ class MealType(str, Enum):
     snack = "snack"
 
 
+class GoogleSync(str, Enum):
+    pending = "pending"
+    synced = "synced"
+    failed = "failed"
+
+
 class LogKind(str, Enum):
     food = "food"
     recipe = "recipe"
@@ -100,6 +106,12 @@ class LogEntry(SQLModel, table=True):
     quantity: float  # always in servings (of the food or recipe)
     created_at: datetime = Field(default_factory=_utcnow)
 
+    # Google Health mirror state. google_name is the remote data point's
+    # resource name; google_sync is None (never synced), or a GoogleSync value.
+    google_name: str | None = Field(default=None, max_length=300)
+    google_sync: str | None = Field(default=None, max_length=16)
+    google_error: str | None = Field(default=None, max_length=500)
+
     food: Food | None = Relationship()
     recipe: Recipe | None = Relationship()
 
@@ -115,4 +127,28 @@ class DailyTarget(SQLModel, table=True):
     carbs_g: float
     protein_g: float
     sugar_g: float
+    created_at: datetime = Field(default_factory=_utcnow)
+
+
+class GoogleAuth(SQLModel, table=True):
+    """The single connected Google account (at most one row)."""
+
+    __tablename__ = "google_auth"
+
+    id: int | None = Field(default=None, primary_key=True)
+    refresh_token: str
+    access_token: str | None = None
+    access_expires_at: datetime | None = None
+    connected_at: datetime = Field(default_factory=_utcnow)
+    needs_reconnect: bool = Field(default=False)
+
+
+class GooglePendingDelete(SQLModel, table=True):
+    """A remote nutrition log we failed to delete; retried on the next sync."""
+
+    __tablename__ = "google_pending_delete"
+
+    id: int | None = Field(default=None, primary_key=True)
+    name: str = Field(max_length=300, unique=True)
+    last_error: str | None = Field(default=None, max_length=500)
     created_at: datetime = Field(default_factory=_utcnow)

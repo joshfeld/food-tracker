@@ -2,13 +2,14 @@ from __future__ import annotations
 
 from datetime import date as date_cls
 
-from fastapi import APIRouter, Depends, Form, HTTPException, Request
+from fastapi import APIRouter, BackgroundTasks, Depends, Form, HTTPException, Request
 from fastapi.responses import HTMLResponse, RedirectResponse
 from sqlmodel import Session
 
 from app.db import get_session
 from app.deps import is_htmx
 from app.models import Food, LogEntry, LogKind, MealType, Recipe
+from app.services import google_health
 
 router = APIRouter()
 
@@ -30,6 +31,7 @@ def _parse_item(item: str) -> tuple[LogKind, int]:
 @router.post("/log")
 def create_log(
     request: Request,
+    background_tasks: BackgroundTasks,
     date: date_cls = Form(...),
     meal_type: MealType = Form(...),
     item: str = Form(...),
@@ -58,7 +60,10 @@ def create_log(
         quantity=quantity,
     )
     session.add(entry)
+    sync_now = google_health.mark_for_sync(session, entry)
     session.commit()
+    if sync_now:
+        background_tasks.add_task(google_health.sync_entry, entry.id)
     target = f"/day/{date.isoformat()}"
     if is_htmx(request):
         response = HTMLResponse("")
@@ -71,6 +76,7 @@ def create_log(
 def update_log(
     entry_id: int,
     request: Request,
+    background_tasks: BackgroundTasks,
     quantity: float = Form(...),
     session: Session = Depends(get_session),
 ):
@@ -81,7 +87,10 @@ def update_log(
         raise HTTPException(400, "Servings must be positive")
     entry.quantity = quantity
     session.add(entry)
+    sync_now = google_health.mark_for_sync(session, entry)
     session.commit()
+    if sync_now:
+        background_tasks.add_task(google_health.sync_entry, entry.id)
     target = f"/day/{entry.date.isoformat()}"
     if is_htmx(request):
         response = HTMLResponse("")
@@ -94,14 +103,18 @@ def update_log(
 def delete_log(
     entry_id: int,
     request: Request,
+    background_tasks: BackgroundTasks,
     session: Session = Depends(get_session),
 ):
     entry = session.get(LogEntry, entry_id)
     if not entry:
         raise HTTPException(404)
     day = entry.date
+    remote_name = google_health.forget_entry(session, entry)
     session.delete(entry)
     session.commit()
+    if remote_name:
+        background_tasks.add_task(google_health.delete_remote, remote_name)
     target = f"/day/{day.isoformat()}"
     if is_htmx(request):
         response = HTMLResponse("")

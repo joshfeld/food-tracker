@@ -644,6 +644,18 @@ input:focus, select:focus, textarea:focus {
   border-radius: var(--radius);
 }
 
+.notice > span { display: inline-flex; align-items: center; gap: 0.5rem; }
+.notice--warn { color: var(--text); background: color-mix(in srgb, var(--warn) 16%, transparent); }
+.notice--warn .icon { color: var(--warn); }
+.notice--danger { color: var(--text); background: var(--danger-soft); }
+.notice--danger .icon { color: var(--danger); }
+.notice--ok { color: var(--text); background: var(--accent-soft); }
+.notice--ok .icon { color: var(--accent); }
+
+.sync-badge { display: inline-flex; vertical-align: middle; color: var(--text-subtle); cursor: help; }
+.sync-badge .icon { width: 0.95rem; height: 0.95rem; }
+.sync-badge--failed { color: var(--danger); }
+
 /* ---------- Meals ---------- */
 .meal-header h2 { display: flex; align-items: baseline; gap: 0.6rem; }
 .meal-header .kcal { font-size: 0.9rem; font-weight: 600; color: var(--text-muted); font-variant-numeric: tabular-nums; }
@@ -876,3 +888,7 @@ input:focus, select:focus, textarea:focus {
   .stat { padding: 0.65rem 0.75rem; }
   .stat-value { font-size: 1.15rem; }
 }
+
+/* ---------- Google Health ---------- */
+.setup-steps { margin: 0; padding-left: 1.25rem; line-height: 1.6; }
+.setup-steps li + li { margin-top: 0.4rem; }

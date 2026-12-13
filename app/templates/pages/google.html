@@ -1,0 +1,83 @@
+{% extends "base.html" %}
+{% from "macros.html" import page_header, icon %}
+{% block title %}Google Health · Food Tracker{% endblock %}
+{% block content %}
+{{ page_header("Google Health", "Mirror your diary to the Google Health app. Adding, editing and removing entries here updates Google Health too.") }}
+
+{% if error %}
+<div class="notice notice--danger" role="alert"><span>{{ icon("alert") }} {{ error }}</span></div>
+{% endif %}
+{% if connected_now %}
+<div class="notice notice--ok" role="status"><span>{{ icon("check") }} Connected. Any entries waiting to upload are being sent now.</span></div>
+{% endif %}
+
+{% if status == "off" %}
+<section class="card stack">
+  <h2>Not set up</h2>
+  <p class="muted">Syncing needs a Google OAuth client of your own. This is a one-time setup:</p>
+  <ol class="setup-steps">
+    <li>In the <a href="https://console.cloud.google.com/" target="_blank" rel="noopener">Google Cloud Console</a>, create a project and enable the <strong>Google Health API</strong>.</li>
+    <li>Under <strong>Google Auth Platform</strong>, set the audience to <strong>External</strong>, leave the app in <strong>Testing</strong>, and add your Google account as a test user.</li>
+    <li>Add the scope <code>…/auth/googlehealth.nutrition.writeonly</code> under Data Access.</li>
+    <li>Create an OAuth client of type <strong>Web application</strong> with this authorized redirect URI: <code>{{ redirect_uri }}</code></li>
+    <li>Put its ID and secret in <code>.env</code> as <code>GOOGLE_CLIENT_ID</code> and <code>GOOGLE_CLIENT_SECRET</code>, then restart the app.</li>
+  </ol>
+</section>
+
+{% elif status == "disconnected" %}
+<section class="card stack">
+  <h2>Not connected</h2>
+  <p class="muted">Google will warn that the app is unverified. That's expected for a personal app: choose <em>Continue</em>, and make sure the nutrition box is checked.</p>
+  <p><a href="/google/connect" class="btn btn--primary">{{ icon("sync") }} Connect Google Health</a></p>
+  <p class="muted">Entries logged before connecting aren't uploaded automatically. Use <strong>Sync this day</strong> at the bottom of any day to send them.</p>
+</section>
+
+{% else %}
+<section class="card stack">
+  <header class="card-header">
+    <h2>{% if status == "needs_reconnect" %}Sign-in expired{% else %}Connected{% endif %}</h2>
+    <form method="post" action="/google/disconnect" hx-post="/google/disconnect" hx-confirm="Disconnect Google Health? Entries already uploaded stay in Google Health." class="inline-form">
+      <button type="submit" class="btn btn--sm btn--ghost btn--danger">Disconnect</button>
+    </form>
+  </header>
+  {% if status == "needs_reconnect" %}
+  <div class="notice notice--warn">
+    <span>{{ icon("alert") }} Google ended this sign-in (unverified apps in Testing mode have to reconnect about weekly). Nothing is lost: entries wait here until you reconnect.</span>
+    <a href="/google/connect" class="btn btn--sm btn--primary">Reconnect</a>
+  </div>
+  {% endif %}
+  <p class="muted">Connected {{ auth.connected_at.strftime('%B ') ~ auth.connected_at.day ~ auth.connected_at.strftime(', %Y') }}.
+    {% if pending %}{{ pending }} change{{ "s" if pending != 1 }} waiting to sync.{% else %}Everything is in sync.{% endif %}</p>
+  {% if pending and status == "connected" %}
+  <form method="post" action="/google/retry" class="inline-form">
+    <button type="submit" class="btn btn--sm btn--soft">{{ icon("sync") }} Retry now</button>
+  </form>
+  {% endif %}
+</section>
+
+{% if failed or stuck_deletes %}
+<section class="card card--flush">
+  <header class="card-header"><h2>Problems</h2></header>
+  <div class="table-wrap">
+  <table class="table">
+    <thead><tr><th>Item</th><th>Error</th></tr></thead>
+    <tbody>
+      {% for e in failed %}
+      <tr>
+        <td class="nowrap"><a href="/day/{{ e.date.isoformat() }}">{{ e.date }}</a> · {{ e.food.name if e.food else (e.recipe.name if e.recipe else "(deleted)") }}</td>
+        <td>{{ e.google_error or "Unknown error" }}</td>
+      </tr>
+      {% endfor %}
+      {% for d in stuck_deletes %}
+      <tr>
+        <td class="nowrap">Removal of a deleted entry</td>
+        <td>{{ d.last_error or "Waiting to retry" }}</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  </div>
+</section>
+{% endif %}
+{% endif %}
+{% endblock %}

@@ -16,6 +16,14 @@
 
 {% include "partials/progress.html" %}
 
+{% if google_status == "needs_reconnect" %}
+<div class="notice notice--warn" role="status">
+  <span>{{ icon("alert") }} Google Health sign-in expired. New entries are saved here and will upload after you reconnect.</span>
+  <a href="/google/connect" class="btn btn--sm btn--primary">Reconnect</a>
+</div>
+{% endif %}
+{% set show_sync = google_status in ("connected", "needs_reconnect") %}
+
 {% for meal in meals %}
 <section class="card meal">
   <header class="card-header meal-header">
@@ -27,7 +35,10 @@
   <ul class="entries">
     {% for e in meal.entries %}
     <li class="entry">
-      <span class="entry-name">{{ e.name }}</span>
+      <span class="entry-name">{{ e.name }}
+        {%- if show_sync and e.google_sync == "pending" %} <span class="sync-badge" title="Waiting to upload to Google Health">{{ icon("clock", label="Not yet in Google Health") }}</span>
+        {%- elif show_sync and e.google_sync == "failed" %} <span class="sync-badge sync-badge--failed" title="Google Health upload failed: {{ e.google_error or 'unknown error' }}">{{ icon("alert", label="Google Health upload failed") }}</span>
+        {%- endif %}</span>
       <form method="post" action="/log/{{ e.id }}" hx-post="/log/{{ e.id }}" class="entry-qty">
         <input type="number" name="quantity" step="0.1" min="0.1" value="{{ "%g"|format(e.quantity) }}" aria-label="Servings of {{ e.name }}">
         <span class="unit">serving{% if e.quantity != 1 %}s{% endif %}</span>
@@ -92,4 +103,13 @@
   </details>
 </section>
 {% endfor %}
+
+{% if show_sync %}
+<div class="notice">
+  <span>{{ icon("sync") }} Entries on this page are mirrored to Google Health.</span>
+  <form method="post" action="/google/sync/{{ day.isoformat() }}" hx-post="/google/sync/{{ day.isoformat() }}" class="inline-form">
+    <button type="submit" class="btn btn--sm btn--soft" title="Upload every entry for this day to Google Health again"{% if google_status != "connected" %} disabled{% endif %}>Sync this day</button>
+  </form>
+</div>
+{% endif %}
 {% endblock %}
