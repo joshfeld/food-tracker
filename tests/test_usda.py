@@ -19,17 +19,38 @@ def test_sr_legacy_search_hit_defaults_to_100g_serving():
     assert food.fat_per_serving == 3.57
 
 
-def test_branded_detail_uses_label_serving_size():
+def test_branded_detail_scales_per100g_to_label_serving():
+    """Detail payloads report Branded foodNutrients per 100 g, just like search hits.
+
+    The fixture is a trimmed real payload (Skippy peanut butter spread): 625 kcal
+    per 100 g, 32 g serving, 200 kcal on the label.
+    """
     data = json.loads((FIX / "detail_branded.json").read_text())
     food = _normalize_detail(data)
-    # The fixture is a yogurt: 170 g serving, 100 kcal labeled per serving.
-    # We should store macros as-reported with serving_grams = 170.
-    assert food.serving_grams == 170.0
-    assert food.kcal_per_serving == 100.0
-    assert food.protein_per_serving == 17.0
-    assert food.sugar_per_serving == 6.0
-    assert food.fat_per_serving == 0.0
-    assert food.brand == "Test Brand"
+    assert food.serving_grams == 32.0
+    assert food.serving_label == "2 Tbsp"
+    assert food.brand == "Unilever Bestfoods North America"
+    label = data["labelNutrients"]
+    assert abs(food.kcal_per_serving - label["calories"]["value"]) < 1e-6
+    assert abs(food.fat_per_serving - label["fat"]["value"]) < 0.1
+    assert abs(food.carbs_per_serving - label["carbohydrates"]["value"]) < 0.1
+    assert abs(food.protein_per_serving - label["protein"]["value"]) < 0.1
+    assert abs(food.sugar_per_serving - label["sugars"]["value"]) < 0.1
+
+
+def test_branded_detail_and_search_hit_agree():
+    """Importing a food must give the same numbers the search result showed."""
+    detail = json.loads((FIX / "detail_branded.json").read_text())
+    hit = {
+        **{k: detail[k] for k in ("fdcId", "description", "dataType", "servingSize", "servingSizeUnit")},
+        "foodNutrients": [
+            {"nutrientNumber": n["nutrient"]["number"], "value": n["amount"]} for n in detail["foodNutrients"]
+        ],
+    }
+    a, b = _normalize_detail(detail), _normalize_search_hit(hit)
+    assert a.serving_grams == b.serving_grams
+    assert abs(a.kcal_per_serving - b.kcal_per_serving) < 1e-9
+    assert abs(a.protein_per_serving - b.protein_per_serving) < 1e-9
 
 
 def test_branded_search_hit_scales_per100g_up_to_label_serving():

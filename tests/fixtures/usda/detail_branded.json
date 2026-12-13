@@ -1,15 +1,59 @@
 {
-  "fdcId": 2000000,
-  "description": "Greek Yogurt, Plain",
+  "fdcId": 2010337,
+  "description": "SKIPPY, NATURAL PEANUT BUTTER SPREAD WITH HONEY",
   "dataType": "Branded",
-  "brandOwner": "Test Brand",
-  "servingSize": 170,
+  "brandOwner": "Unilever Bestfoods North America",
+  "brandName": "SKIPPY",
+  "servingSize": 32.0,
   "servingSizeUnit": "g",
+  "householdServingFullText": "2 Tbsp",
   "foodNutrients": [
-    {"nutrient": {"number": "208"}, "amount": 100},
-    {"nutrient": {"number": "204"}, "amount": 0},
-    {"nutrient": {"number": "205"}, "amount": 6},
-    {"nutrient": {"number": "203"}, "amount": 17},
-    {"nutrient": {"number": "269"}, "amount": 6}
-  ]
+    {
+      "nutrient": {
+        "number": "203"
+      },
+      "amount": 18.75
+    },
+    {
+      "nutrient": {
+        "number": "204"
+      },
+      "amount": 50.0
+    },
+    {
+      "nutrient": {
+        "number": "205"
+      },
+      "amount": 28.12
+    },
+    {
+      "nutrient": {
+        "number": "208"
+      },
+      "amount": 625.0
+    },
+    {
+      "nutrient": {
+        "number": "269"
+      },
+      "amount": 15.62
+    }
+  ],
+  "labelNutrients": {
+    "calories": {
+      "value": 200
+    },
+    "fat": {
+      "value": 16.0
+    },
+    "carbohydrates": {
+      "value": 9.0
+    },
+    "protein": {
+      "value": 6.0
+    },
+    "sugars": {
+      "value": 5.0
+    }
+  }
 }

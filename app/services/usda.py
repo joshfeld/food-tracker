@@ -6,12 +6,13 @@ each `UsdaFood` exposes per-serving macros along with the grams in that serving.
 - **Foundation / SR Legacy / Survey**: USDA reports macros per 100 g and has no
   retail serving size. We default to `serving_grams = 100` and store the
   per-100g values as the per-serving values.
-- **Branded**: USDA reports macros per the product's labeled serving (e.g.,
-  170 g of yogurt) along with `servingSize` + `servingSizeUnit`. When the unit
-  is grams, we use that as `serving_grams` and store the per-serving macros
-  directly. When the unit is not grams (e.g., fl oz), we can't safely convert,
-  so we fall back to the 100 g default — leaving the macros as USDA reported
-  them, which the user can rescale by editing the food.
+- **Branded**: USDA's `foodNutrients` are also per 100 g — in both search hits
+  and `/food/{id}` detail payloads — alongside the product's labeled
+  `servingSize` + `servingSizeUnit` (e.g., 32 g of peanut butter). When the
+  unit is grams, we use that as `serving_grams` and scale the per-100g macros
+  to the serving. When the unit is not grams (e.g., fl oz), we can't safely
+  convert, so we fall back to the 100 g default and keep the per-100g values,
+  which the user can rescale by editing the food.
 
 Foundation foods use different nutrient numbers than SR Legacy / Branded:
 energy is reported as Atwater energy (958 / 957) rather than 208, total sugars
@@ -114,10 +115,10 @@ def _energy_kcal(raw: dict[str, float]) -> float | None:
 
 
 def _build(food_json: dict[str, Any], raw: dict[str, float]) -> UsdaFood:
-    """Build a UsdaFood from raw nutrient values + the JSON's serving metadata.
+    """Build a UsdaFood from raw per-100g nutrient values + the JSON's serving metadata.
 
-    `raw` is expected to be in serving-natural form: for Branded foods these are
-    per the product's labeled serving; for non-Branded these are per 100 g.
+    For Branded foods with a gram serving size, the macros are scaled from
+    per 100 g to the labeled serving.
     """
     fdc_id = int(food_json["fdcId"])
     name = food_json.get("description") or food_json.get("lowercaseDescription") or "Unknown"
@@ -132,6 +133,8 @@ def _build(food_json: dict[str, Any], raw: dict[str, float]) -> UsdaFood:
             serving_grams = size
             household = food_json.get("householdServingFullText")
             serving_label = household.strip() if isinstance(household, str) and household.strip() else f"{size:g} g"
+            scale = size / 100.0
+            raw = {k: v * scale for k, v in raw.items()}
 
     kcal = _energy_kcal(raw)
     return UsdaFood(
@@ -155,20 +158,8 @@ def _normalize_detail(food_json: dict[str, Any]) -> UsdaFood:
 
 
 def _normalize_search_hit(hit: dict[str, Any]) -> UsdaFood:
-    """Parse a /foods/search hit.
-
-    Search hits report macros per 100 g for both Branded and non-Branded foods
-    (USDA documents this), so for Branded items we need to scale up to the
-    labeled serving size before building.
-    """
-    raw = _extract_nutrients(hit)
-    data_type = hit.get("dataType", "")
-    if data_type == "Branded":
-        size = _serving_grams(hit.get("servingSize"), hit.get("servingSizeUnit"))
-        if size is not None and size > 0:
-            scale = size / 100.0
-            raw = {k: v * scale for k, v in raw.items()}
-    return _build(hit, raw)
+    """Parse a /foods/search hit."""
+    return _build(hit, _extract_nutrients(hit))
 
 
 class UsdaClient:
