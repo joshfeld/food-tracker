@@ -1,45 +1,53 @@
 {% extends "base.html" %}
+{% from "macros.html" import icon, page_header %}
 {% block title %}Foods · Food Tracker{% endblock %}
 {% block content %}
-<header class="page-header">
-  <h2>Foods</h2>
-  <div class="actions">
-    <a href="/foods/new" role="button">+ New food</a>
-  </div>
-</header>
+{% call page_header("Foods", "Your food library. Log any item straight from here.") %}
+  <a href="/foods/new" class="btn btn--primary">{{ icon("plus") }} New food</a>
+{% endcall %}
 
-<details>
-  <summary>Search USDA FoodData Central</summary>
-  <input
-    type="search"
-    name="q"
-    placeholder="Search USDA (e.g., chicken breast)"
-    hx-get="/foods/search-usda"
-    hx-trigger="keyup changed delay:400ms, search"
-    hx-target="#usda-results"
-  >
-  <div id="usda-results"></div>
+<details class="disclosure disclosure--card">
+  <summary>{{ icon("chevron-right", cls="chev") }} Import from USDA FoodData Central <span class="hint">Search thousands of foods</span></summary>
+  <div class="disclosure-body">
+    <div class="input-icon">
+      {{ icon("search") }}
+      <input
+        type="search"
+        name="q"
+        placeholder="Search USDA, e.g. chicken breast"
+        aria-label="Search USDA"
+        hx-get="/foods/search-usda"
+        hx-trigger="keyup changed delay:400ms, search"
+        hx-target="#usda-results"
+      >
+    </div>
+    <div id="usda-results" class="usda-results"></div>
+  </div>
 </details>
 
-<form class="filter-bar">
-  <input
-    type="search"
-    name="q"
-    value="{{ q }}"
-    placeholder="Filter your foods…"
-    hx-get="/foods"
-    hx-trigger="keyup changed delay:200ms"
-    hx-target="#food-list"
-    hx-include="[name=favorites]"
-  >
-  <label>
+<form class="toolbar">
+  <div class="input-icon">
+    {{ icon("search") }}
+    <input
+      type="search"
+      name="q"
+      value="{{ q }}"
+      placeholder="Filter your foods…"
+      aria-label="Filter your foods"
+      hx-get="/foods"
+      hx-trigger="keyup changed delay:200ms, search"
+      hx-target="#food-list"
+      hx-include="[name=favorites]"
+    >
+  </div>
+  <label class="check">
     <input type="checkbox" name="favorites" value="1" {% if favorites_only %}checked{% endif %}
            hx-get="/foods" hx-target="#food-list" hx-include="[name=q]">
-    ★ favorites only
+    Favorites only
   </label>
 </form>
 
-<div id="food-list">
+<div id="food-list" class="card card--flush">
   {% include "partials/food_rows.html" %}
 </div>
 {% endblock %}

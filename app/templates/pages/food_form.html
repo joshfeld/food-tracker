@@ -1,80 +1,58 @@
 {% extends "base.html" %}
+{% from "macros.html" import page_header %}
 {% block title %}{{ "Edit" if food else "New" }} food · Food Tracker{% endblock %}
 {% block content %}
-<h2>{{ "Edit food" if food else "New food" }}</h2>
+{{ page_header("Edit food" if food else "New food", food.name if food else "Add a food you eat so you can log it in one tap.") }}
 
-<form method="post" action="{% if food %}/foods/{{ food.id }}{% else %}/foods{% endif %}">
-  <div class="grid">
-    <label>
-      Name
-      <input type="text" name="name" required value="{{ food.name if food else '' }}">
-    </label>
-    <label>
-      Brand <small>(optional)</small>
-      <input type="text" name="brand" value="{{ food.brand or '' if food else '' }}">
-    </label>
+<form method="post" action="{% if food %}/foods/{{ food.id }}{% else %}/foods{% endif %}" class="card" data-rescale>
+  <h3 class="section-title">Basics</h3>
+  <div class="form-grid form-grid--2">
+    <div class="field">
+      <label for="name">Name</label>
+      <input type="text" id="name" name="name" required value="{{ food.name if food else '' }}" placeholder="e.g., Greek yogurt">
+    </div>
+    <div class="field">
+      <label for="brand">Brand <span class="subtle">(optional)</span></label>
+      <input type="text" id="brand" name="brand" value="{{ food.brand or '' if food else '' }}">
+    </div>
   </div>
 
-  <h4>What is one serving? <small>(optional — leave blank if a serving is just "1 of these")</small></h4>
-  <div class="grid">
-    <label>
-      Serving label
-      <input type="text" name="serving_label" value="{{ food.serving_label or '' if food else '' }}" placeholder="e.g., 1 egg, 1 cup, 100 g">
+  <h3 class="section-title">Serving <small>— optional; leave blank if a serving is just "1 of these"</small></h3>
+  <div class="form-grid form-grid--2">
+    <div class="field">
+      <label for="serving_label">Serving label</label>
+      <input type="text" id="serving_label" name="serving_label" value="{{ food.serving_label or '' if food else '' }}" placeholder="e.g., 1 egg, 1 cup, 100 g">
+    </div>
+    <div class="field">
+      <label for="serving_grams">Serving size (grams)</label>
+      <input type="number" id="serving_grams" name="serving_grams" step="0.1" min="0" value="{{ food.serving_grams or '' if food else '' }}" placeholder="e.g., 50">
+      <span class="hint">Changing this offers to rescale the macros below.</span>
+    </div>
+  </div>
+
+  <h3 class="section-title">Nutrition per serving</h3>
+  <div class="form-grid">
+    {% for name, label in [
+      ("kcal_per_serving", "Calories"),
+      ("fat_per_serving", "Fat (g)"),
+      ("carbs_per_serving", "Carbs (g)"),
+      ("protein_per_serving", "Protein (g)"),
+      ("sugar_per_serving", "Sugar (g)"),
+    ] %}
+    <div class="field">
+      <label for="{{ name }}">{{ label }}</label>
+      <input type="number" id="{{ name }}" name="{{ name }}" step="0.1" min="0" value="{{ food[name] if food else 0 }}">
+    </div>
+    {% endfor %}
+  </div>
+
+  <div class="form-actions">
+    <button type="submit" class="btn btn--primary">Save food</button>
+    <a href="/foods" class="btn btn--ghost">Cancel</a>
+    <label class="check push">
+      <input type="checkbox" name="is_favorite" value="true" {% if food and food.is_favorite %}checked{% endif %}>
+      Favorite
     </label>
-    <label>
-      Serving size (grams)
-      <input type="number" name="serving_grams" step="0.1" min="0" value="{{ food.serving_grams or '' if food else '' }}" placeholder="e.g., 50">
-    </label>
   </div>
-
-  <h4>Macros per serving</h4>
-  <div class="grid">
-    <label>Calories <input type="number" name="kcal_per_serving" step="0.1" min="0" value="{{ food.kcal_per_serving if food else 0 }}"></label>
-    <label>Fat (g) <input type="number" name="fat_per_serving" step="0.1" min="0" value="{{ food.fat_per_serving if food else 0 }}"></label>
-    <label>Carbs (g) <input type="number" name="carbs_per_serving" step="0.1" min="0" value="{{ food.carbs_per_serving if food else 0 }}"></label>
-  </div>
-  <div class="grid">
-    <label>Protein (g) <input type="number" name="protein_per_serving" step="0.1" min="0" value="{{ food.protein_per_serving if food else 0 }}"></label>
-    <label>Sugar (g) <input type="number" name="sugar_per_serving" step="0.1" min="0" value="{{ food.sugar_per_serving if food else 0 }}"></label>
-  </div>
-
-  <label>
-    <input type="checkbox" name="is_favorite" value="true" {% if food and food.is_favorite %}checked{% endif %}>
-    ★ Mark as favorite
-  </label>
-
-  <button type="submit">Save</button>
-  <a href="/foods" class="secondary">Cancel</a>
 </form>
-
-<script>
-(function() {
-  const form = document.currentScript.previousElementSibling;
-  const gramsInput = form.querySelector('input[name="serving_grams"]');
-  if (!gramsInput) return;
-  const macroFields = ["kcal_per_serving", "fat_per_serving", "carbs_per_serving", "protein_per_serving", "sugar_per_serving"];
-  let prev = parseFloat(gramsInput.value);
-  gramsInput.addEventListener("change", () => {
-    const next = parseFloat(gramsInput.value);
-    if (!isFinite(next) || next <= 0 || !isFinite(prev) || prev <= 0 || next === prev) {
-      prev = next;
-      return;
-    }
-    if (!confirm(`Rescale all macros from a ${prev} g serving to a ${next} g serving?`)) {
-      prev = next;
-      return;
-    }
-    const ratio = next / prev;
-    for (const name of macroFields) {
-      const el = form.querySelector(`input[name="${name}"]`);
-      if (!el) continue;
-      const v = parseFloat(el.value);
-      if (isFinite(v)) {
-        el.value = (v * ratio).toFixed(1).replace(/\.0$/, "");
-      }
-    }
-    prev = next;
-  });
-})();
-</script>
 {% endblock %}

@@ -1,30 +1,39 @@
 {% extends "base.html" %}
+{% from "macros.html" import icon, chips, n, page_header, empty_state %}
 {% block title %}Recipes · Food Tracker{% endblock %}
 {% block content %}
-<header class="page-header">
-  <h2>Recipes</h2>
-  <div class="actions">
-    <a href="/recipes/new" role="button">+ New recipe</a>
-  </div>
-</header>
+{% call page_header("Recipes", "Combine foods into dishes and log them by the serving.") %}
+  <a href="/recipes/new" class="btn btn--primary">{{ icon("plus") }} New recipe</a>
+{% endcall %}
 
+<div class="card card--flush">
 {% if recipes %}
-<table>
+<div class="table-wrap">
+<table class="table">
   <thead>
-    <tr><th>★</th><th>Name</th><th>Servings</th><th>Per serving</th><th></th></tr>
+    <tr>
+      <th class="shrink"><span class="visually-hidden">Favorite</span></th>
+      <th>Recipe</th>
+      <th class="right">kcal / serving</th>
+      <th class="hide-sm">Macros / serving</th>
+      <th class="shrink"><span class="visually-hidden">Actions</span></th>
+    </tr>
   </thead>
   <tbody>
     {% for r in recipes %}
     <tr>
-      <td>{% if r.is_favorite %}★{% else %}☆{% endif %}</td>
-      <td><strong>{{ r.name }}</strong></td>
-      <td>{{ r.servings }}</td>
-      <td><small>{{ r.per_serving.kcal }} kcal · F {{ r.per_serving.fat }}g · C {{ r.per_serving.carbs }}g · P {{ r.per_serving.protein }}g · S {{ r.per_serving.sugar }}g</small></td>
+      <td class="shrink">{% set recipe = r %}{% include "partials/recipe_favorite_button.html" %}</td>
       <td>
+        <a href="/recipes/{{ r.id }}/edit" class="name link-plain">{{ r.name }}</a>
+        <span class="sub">Makes {{ n(r.servings) }} serving{% if r.servings != 1 %}s{% endif %}</span>
+      </td>
+      <td class="right nowrap"><strong>{{ n(r.per_serving.kcal) }}</strong></td>
+      <td class="hide-sm">{{ chips(r.per_serving, kcal=false) }}</td>
+      <td class="shrink">
         <div class="row-actions">
-          <a href="/recipes/{{ r.id }}/edit" role="button" class="secondary outline small">Edit</a>
-          <form method="post" action="/recipes/{{ r.id }}/delete" onsubmit="return confirm('Delete {{ r.name }}?')">
-            <button type="submit" class="danger outline small">Delete</button>
+          <a href="/recipes/{{ r.id }}/edit" class="btn btn--ghost btn--icon btn--sm" title="Edit" aria-label="Edit {{ r.name }}">{{ icon("edit") }}</a>
+          <form method="post" action="/recipes/{{ r.id }}/delete" onsubmit="return confirm('Delete {{ r.name|e }}?')">
+            <button type="submit" class="btn btn--ghost btn--danger btn--icon btn--sm" title="Delete" aria-label="Delete {{ r.name }}">{{ icon("trash") }}</button>
           </form>
         </div>
       </td>
@@ -32,7 +41,11 @@
     {% endfor %}
   </tbody>
 </table>
+</div>
 {% else %}
-<p><small>No recipes yet.</small></p>
+{% call empty_state("No recipes yet. Build one from the foods in your library.", "book") %}
+  <a href="/recipes/new" class="btn btn--primary">{{ icon("plus") }} New recipe</a>
+{% endcall %}
 {% endif %}
+</div>
 {% endblock %}

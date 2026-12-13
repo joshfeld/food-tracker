@@ -1,26 +1,45 @@
-<article class="totals">
-  <header><strong>Day totals</strong></header>
-  {% set macros = [
-    ('Calories', 'kcal', totals.kcal, target.kcal if target else None, 'kcal'),
-    ('Fat',      'fat', totals.fat, target.fat_g if target else None, 'g'),
-    ('Carbs',    'carbs', totals.carbs, target.carbs_g if target else None, 'g'),
-    ('Protein',  'protein', totals.protein, target.protein_g if target else None, 'g'),
-    ('Sugar',    'sugar', totals.sugar, target.sugar_g if target else None, 'g'),
-  ] %}
-  {% for label, key, value, goal, unit in macros %}
-  <div class="bar-row">
-    <div class="bar-label">
-      <span>{{ label }}</span>
-      <span>
-        <strong>{{ value }}</strong>{% if goal %} / {{ goal }}{% endif %} {{ unit }}
-      </span>
+{% from "macros.html" import n %}
+{%- set kcal_goal = target.kcal if target else None -%}
+{%- set kcal_pct = ((totals.kcal / kcal_goal * 100) if kcal_goal else 0) -%}
+{%- set macros = [
+  ('Fat',     'fat',     totals.fat,     target.fat_g if target else None),
+  ('Carbs',   'carbs',   totals.carbs,   target.carbs_g if target else None),
+  ('Protein', 'protein', totals.protein, target.protein_g if target else None),
+  ('Sugar',   'sugar',   totals.sugar,   target.sugar_g if target else None),
+] -%}
+<section class="card">
+  <div class="summary">
+    <div class="ring{% if kcal_goal and totals.kcal > kcal_goal %} over{% endif %}" style="--p: {{ [kcal_pct, 100]|min|round(1) }}"
+         role="img" aria-label="{{ n(totals.kcal|round|int) }}{% if kcal_goal %} of {{ n(kcal_goal) }}{% endif %} calories">
+      <div class="ring-inner">
+        <div class="ring-value">{{ n(totals.kcal|round|int) }}</div>
+        <div class="ring-label">{% if kcal_goal %}of {{ n(kcal_goal) }} kcal{% else %}kcal{% endif %}</div>
+        {% if kcal_goal %}
+          {% set remaining = (kcal_goal - totals.kcal)|round|int %}
+          <div class="ring-sub">{% if remaining >= 0 %}{{ remaining }} left{% else %}{{ -remaining }} over{% endif %}</div>
+        {% endif %}
+      </div>
     </div>
-    {% if goal and goal > 0 %}
-    <progress value="{{ value }}" max="{{ goal }}"{% if value > goal %} class="over"{% endif %}></progress>
-    {% endif %}
+
+    <div class="bars">
+      {% for label, key, value, goal in macros %}
+      {% set over = goal and value > goal %}
+      <div>
+        <div class="bar-label{% if over %} over{% endif %}">
+          <span class="name">{{ label }}</span>
+          <span class="value"><strong>{{ n(value) }}</strong>{% if goal %} / {{ n(goal) }}{% endif %} g</span>
+        </div>
+        <div class="bar bar--{{ key }}{% if over %} over{% endif %}">
+          <span style="width: {{ ([value / goal * 100, 100]|min|round(1)) if goal and goal > 0 else 0 }}%"></span>
+        </div>
+      </div>
+      {% endfor %}
+    </div>
   </div>
-  {% endfor %}
   {% if not target %}
-  <p><small>No target set. <a href="/targets">Set one →</a></small></p>
+  <div class="notice">
+    <span>No daily target set yet.</span>
+    <a href="/targets" class="btn btn--soft btn--sm">Set a target</a>
+  </div>
   {% endif %}
-</article>
+</section>

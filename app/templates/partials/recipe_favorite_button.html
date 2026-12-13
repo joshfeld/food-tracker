@@ -1,1 +1,6 @@
-<span>{% if recipe.is_favorite %}★{% else %}☆{% endif %}</span>
+{% from "macros.html" import icon %}
+<form method="post" action="/recipes/{{ recipe.id }}/favorite" hx-post="/recipes/{{ recipe.id }}/favorite" hx-swap="outerHTML" class="inline-form">
+  <button type="submit" class="btn btn--ghost btn--icon btn--sm btn--star{% if recipe.is_favorite %} is-on{% endif %}" aria-pressed="{{ 'true' if recipe.is_favorite else 'false' }}" title="{% if recipe.is_favorite %}Unfavorite{% else %}Favorite{% endif %}" aria-label="Toggle favorite">
+    {{ icon("star", filled=recipe.is_favorite) }}
+  </button>
+</form>

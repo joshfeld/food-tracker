@@ -1,0 +1,56 @@
+{#- Shared UI building blocks. Import with:
+    {% from "macros.html" import icon, chips, page_header, empty_state, n %} -#}
+
+{%- set _icons = {
+  "chevron-left": '<path d="m15 18-6-6 6-6"/>',
+  "chevron-right": '<path d="m9 18 6-6-6-6"/>',
+  "plus": '<path d="M12 5v14M5 12h14"/>',
+  "check": '<path d="M20 6 9 17l-5-5"/>',
+  "x": '<path d="M18 6 6 18M6 6l12 12"/>',
+  "star": '<path d="M12 2.5l2.94 5.96 6.56.95-4.75 4.63 1.12 6.54L12 17.5l-5.87 3.08 1.12-6.54L2.5 9.41l6.56-.95z"/>',
+  "search": '<circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/>',
+  "edit": '<path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4z"/>',
+  "trash": '<path d="M3 6h18"/><path d="M8 6V4h8v2"/><path d="M19 6l-1 14H6L5 6"/><path d="M10 11v5M14 11v5"/>',
+  "calendar": '<rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/>',
+  "apple": '<path d="M12 7.5c-1.4-1.3-3.6-1.8-5.5-.6C4.2 8.4 3.5 11.6 4.6 15c1 3.1 3 6 5 6 .9 0 1.5-.5 2.4-.5s1.5.5 2.4.5c2 0 4-2.9 5-6 1.1-3.4.4-6.6-1.9-8.1-1.9-1.2-4.1-.7-5.5.6z"/><path d="M12 7.5c0-2 .8-3.8 2.5-5"/>',
+  "book": '<path d="M2 4h6a4 4 0 0 1 4 4v13a3 3 0 0 0-3-3H2z"/><path d="M22 4h-6a4 4 0 0 0-4 4v13a3 3 0 0 1 3-3h7z"/>',
+  "target": '<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1"/>',
+  "chart": '<path d="M3 3v18h18"/><path d="M7 16v-4M12 16V8M17 16v-7"/>',
+  "leaf": '<path d="M11 20A7 7 0 0 1 9.8 6.1C15.5 5 17 4.48 19 2c1 2 2 4.18 2 8 0 5.5-4.78 10-10 10Z"/><path d="M2 21c0-3 1.85-5.36 5.08-6C9.5 14.52 12 13 13 12"/>',
+  "download": '<path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M5 21h14"/>',
+} -%}
+
+{% macro icon(name, filled=false, label=none, cls="") -%}
+<svg class="icon{% if cls %} {{ cls }}{% endif %}" viewBox="0 0 24 24" fill="{{ 'currentColor' if filled else 'none' }}" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"{% if label %} role="img" aria-label="{{ label }}"{% else %} aria-hidden="true"{% endif %}>{{ _icons[name]|safe }}</svg>
+{%- endmacro %}
+
+{#- Compact number: 190.0 -> 190, 377.5 -> 377.5 -#}
+{% macro n(x) -%}{{ "%g"|format(x) }}{%- endmacro %}
+
+{% macro chips(m, kcal=true) -%}
+<span class="chips">
+  {%- if kcal %}<span class="chip chip--kcal">{{ n(m.kcal) }} kcal</span>{% endif -%}
+  <span class="chip chip--fat" title="Fat">F {{ n(m.fat) }}g</span>
+  <span class="chip chip--carbs" title="Carbs">C {{ n(m.carbs) }}g</span>
+  <span class="chip chip--protein" title="Protein">P {{ n(m.protein) }}g</span>
+  <span class="chip chip--sugar" title="Sugar">S {{ n(m.sugar) }}g</span>
+</span>
+{%- endmacro %}
+
+{% macro page_header(title, subtitle=none) -%}
+<header class="page-header">
+  <div>
+    <h1>{{ title }}</h1>
+    {% if subtitle %}<p class="subtitle">{{ subtitle }}</p>{% endif %}
+  </div>
+  {% if caller is defined %}<div class="actions">{{ caller() }}</div>{% endif %}
+</header>
+{%- endmacro %}
+
+{% macro empty_state(text, icon_name="leaf") -%}
+<div class="empty-state">
+  {{ icon(icon_name) }}
+  <p>{{ text }}</p>
+  {% if caller is defined %}{{ caller() }}{% endif %}
+</div>
+{%- endmacro %}

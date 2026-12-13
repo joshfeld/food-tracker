@@ -1,39 +1,48 @@
+{% from "macros.html" import icon, chips, n %}
 {% if recipe.ingredients %}
-<table>
+<div class="table-wrap ingredients">
+<table class="table">
   <thead>
-    <tr><th>Food</th><th>Servings</th><th>kcal</th><th>F/C/P/S</th><th></th></tr>
+    <tr><th>Food</th><th class="right">Servings</th><th class="right">kcal</th><th class="hide-sm">Macros</th><th class="shrink"></th></tr>
   </thead>
   <tbody>
     {% for ing in recipe.ingredients %}
     <tr>
       <td>
-        {{ ing.food_name }}
-        {%- if ing.serving_label %} <small class="muted">({{ ing.serving_label }})</small>{% endif %}
+        <span class="name">{{ ing.food_name }}</span>
+        {%- if ing.serving_label %}<span class="sub">{{ ing.serving_label }}</span>{% endif %}
       </td>
-      <td>{{ "%g"|format(ing.servings) }}</td>
-      <td>{{ ing.macros.kcal }}</td>
-      <td><small>{{ ing.macros.fat }} / {{ ing.macros.carbs }} / {{ ing.macros.protein }} / {{ ing.macros.sugar }}</small></td>
-      <td>
+      <td class="right">{{ "%g"|format(ing.servings) }}</td>
+      <td class="right"><strong>{{ n(ing.macros.kcal) }}</strong></td>
+      <td class="hide-sm">{{ chips(ing.macros, kcal=false) }}</td>
+      <td class="shrink">
         <form
           hx-post="/recipes/{{ recipe.id }}/ingredients/{{ ing.id }}/delete"
           hx-target="#recipe-body"
           hx-swap="innerHTML"
-          style="display:inline"
+          class="inline-form"
         >
-          <button type="submit" class="btn-icon danger outline" title="Remove">✕</button>
+          <button type="submit" class="btn btn--ghost btn--danger btn--icon btn--sm" title="Remove" aria-label="Remove {{ ing.food_name }}">{{ icon("x") }}</button>
         </form>
       </td>
     </tr>
     {% endfor %}
   </tbody>
 </table>
+</div>
 {% else %}
-<p><small>No ingredients yet.</small></p>
+<p class="empty">No ingredients yet. Add the first one below.</p>
 {% endif %}
 
-<article class="totals">
-  <header><strong>Totals (whole recipe)</strong></header>
-  <p><small>{{ recipe.total.kcal }} kcal · F {{ recipe.total.fat }}g · C {{ recipe.total.carbs }}g · P {{ recipe.total.protein }}g · S {{ recipe.total.sugar }}g</small></p>
-  <header><strong>Per serving ({{ recipe.servings }} servings)</strong></header>
-  <p><strong>{{ recipe.per_serving.kcal }} kcal</strong> · F {{ recipe.per_serving.fat }}g · C {{ recipe.per_serving.carbs }}g · P {{ recipe.per_serving.protein }}g · S {{ recipe.per_serving.sugar }}g</p>
-</article>
+<div class="totals-grid">
+  <div class="total-box total-box--accent">
+    <div class="label">Per serving · {{ n(recipe.servings) }} servings</div>
+    <div class="big">{{ n(recipe.per_serving.kcal) }} <small>kcal</small></div>
+    {{ chips(recipe.per_serving, kcal=false) }}
+  </div>
+  <div class="total-box">
+    <div class="label">Whole recipe</div>
+    <div class="big">{{ n(recipe.total.kcal) }} <small>kcal</small></div>
+    {{ chips(recipe.total, kcal=false) }}
+  </div>
+</div>

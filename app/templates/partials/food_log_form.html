@@ -1,8 +1,9 @@
+{% from "macros.html" import icon %}
 <form
   hx-post="/foods/{{ f.id }}/log"
   hx-target="closest .log-cell"
   hx-swap="innerHTML"
-  class="food-log-form"
+  class="log-form"
 >
   <input type="date" name="date" value="{{ today.isoformat() }}" aria-label="Date">
   <select name="meal_type" aria-label="Meal">
@@ -12,13 +13,15 @@
     <option value="snack">Snack</option>
   </select>
   <input type="number" name="quantity" step="0.1" min="0.1" value="1" aria-label="Servings">
-  <button type="submit" class="small">Add</button>
+  <button type="submit" class="btn btn--primary btn--sm">Add</button>
   <button
     type="button"
-    class="secondary outline small"
+    class="btn btn--ghost btn--icon btn--sm"
+    title="Cancel"
+    aria-label="Cancel"
     hx-get="/foods/{{ f.id }}/log-button"
     hx-target="closest .log-cell"
     hx-swap="innerHTML">
-    Cancel
+    {{ icon("x") }}
   </button>
 </form>

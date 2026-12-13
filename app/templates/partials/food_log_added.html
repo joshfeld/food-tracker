@@ -1,11 +1,12 @@
-<div class="food-log-added">
-  <small>✓ Added to {{ meal_type.value.capitalize() }} on {{ entry.date.isoformat() }}</small>
+{% from "macros.html" import icon %}
+<div class="log-added">
+  <span class="ok">{{ icon("check") }} Added to {{ meal_type.value.capitalize() }} on {{ entry.date.isoformat() }}</span>
   <button
     type="button"
-    class="outline small"
+    class="btn btn--ghost btn--sm"
     hx-get="/foods/{{ f.id }}/log-form"
     hx-target="closest .log-cell"
     hx-swap="innerHTML">
-    + Log another
+    Log another
   </button>
 </div>

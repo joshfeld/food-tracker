@@ -1,42 +1,57 @@
 {% extends "base.html" %}
+{% from "macros.html" import page_header, n %}
 {% block title %}Targets · Food Tracker{% endblock %}
 {% block content %}
-<h2>Daily macro targets</h2>
-<p><small>Each target applies from its <em>effective_from</em> date onward, until you set a new one. Past days keep the target that was active on that day.</small></p>
+{{ page_header("Daily targets", "Each target applies from its start date until you set a new one. Past days keep the target that was active then.") }}
 
-<form method="post" action="/targets">
-  <label>
-    Effective from
-    <input type="date" name="effective_from" value="{{ today.isoformat() }}" required>
-  </label>
-  <div class="grid">
-    <label>Calories <input type="number" name="kcal" step="1" min="0" value="{{ current.kcal if current else 2000 }}" required></label>
-    <label>Fat (g) <input type="number" name="fat_g" step="1" min="0" value="{{ current.fat_g if current else 65 }}" required></label>
-    <label>Carbs (g) <input type="number" name="carbs_g" step="1" min="0" value="{{ current.carbs_g if current else 250 }}" required></label>
+<form method="post" action="/targets" class="card">
+  <h3 class="section-title">New target</h3>
+  <div class="form-grid">
+    <div class="field">
+      <label for="effective_from">Effective from</label>
+      <input type="date" id="effective_from" name="effective_from" value="{{ today.isoformat() }}" required>
+    </div>
   </div>
-  <div class="grid">
-    <label>Protein (g) <input type="number" name="protein_g" step="1" min="0" value="{{ current.protein_g if current else 150 }}" required></label>
-    <label>Sugar (g) <input type="number" name="sugar_g" step="1" min="0" value="{{ current.sugar_g if current else 50 }}" required></label>
+  <h3 class="section-title">Goals per day</h3>
+  <div class="form-grid">
+    {% for name, label, default in [
+      ("kcal", "Calories", 2000),
+      ("fat_g", "Fat (g)", 65),
+      ("carbs_g", "Carbs (g)", 250),
+      ("protein_g", "Protein (g)", 150),
+      ("sugar_g", "Sugar (g)", 50),
+    ] %}
+    <div class="field">
+      <label for="{{ name }}">{{ label }}</label>
+      <input type="number" id="{{ name }}" name="{{ name }}" step="1" min="0" value="{{ current[name] if current else default }}" required>
+    </div>
+    {% endfor %}
   </div>
-  <button type="submit">Save target</button>
+  <div class="form-actions">
+    <button type="submit" class="btn btn--primary">Save target</button>
+  </div>
 </form>
 
 {% if history %}
-<h3>History</h3>
-<table>
-  <thead><tr><th>From</th><th>kcal</th><th>Fat</th><th>Carbs</th><th>Protein</th><th>Sugar</th></tr></thead>
-  <tbody>
-    {% for t in history %}
-    <tr>
-      <td>{{ t.effective_from }}</td>
-      <td>{{ t.kcal }}</td>
-      <td>{{ t.fat_g }}</td>
-      <td>{{ t.carbs_g }}</td>
-      <td>{{ t.protein_g }}</td>
-      <td>{{ t.sugar_g }}</td>
-    </tr>
-    {% endfor %}
-  </tbody>
-</table>
+<section class="card card--flush">
+  <header class="card-header"><h2>History</h2></header>
+  <div class="table-wrap">
+  <table class="table">
+    <thead><tr><th>From</th><th class="right">kcal</th><th class="right">Fat</th><th class="right">Carbs</th><th class="right">Protein</th><th class="right">Sugar</th></tr></thead>
+    <tbody>
+      {% for t in history %}
+      <tr>
+        <td class="nowrap">{{ t.effective_from }}{% if loop.first %} <span class="badge badge--usda">Latest</span>{% endif %}</td>
+        <td class="right"><strong>{{ n(t.kcal) }}</strong></td>
+        <td class="right">{{ n(t.fat_g) }} g</td>
+        <td class="right">{{ n(t.carbs_g) }} g</td>
+        <td class="right">{{ n(t.protein_g) }} g</td>
+        <td class="right">{{ n(t.sugar_g) }} g</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  </div>
+</section>
 {% endif %}
 {% endblock %}

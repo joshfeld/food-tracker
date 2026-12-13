@@ -1,32 +1,33 @@
+{% from "macros.html" import icon, chips, n %}
 {% if error %}
-<p class="error"><small>{{ error }}</small></p>
+<p class="error">{{ error }}</p>
 {% elif results %}
-<table>
-  <thead><tr><th>Name</th><th>Serving</th><th>kcal/serving</th><th>F/C/P/S</th><th></th></tr></thead>
+<div class="table-wrap">
+<table class="table">
+  <thead><tr><th>Food</th><th class="right">kcal</th><th class="hide-sm">Macros / serving</th><th class="shrink"></th></tr></thead>
   <tbody>
     {% for r in results %}
     <tr>
       <td>
-        <strong>{{ r.name }}</strong>
-        {% if r.brand %}<br><small>{{ r.brand }}</small>{% endif %}
+        <span class="name">{{ r.name }}</span>
+        <span class="sub">
+          {%- if r.brand %}{{ r.brand }} · {% endif -%}
+          {%- if r.serving_label -%}{{ r.serving_label }}{%- else -%}{{ n(r.serving_grams) }} g{%- endif -%}
+          {%- if r.serving_label and r.serving_grams %} ({{ n(r.serving_grams) }} g){% endif -%}
+        </span>
       </td>
-      <td>
-        <small>
-          {%- if r.serving_label -%}{{ r.serving_label }}{%- else -%}{{ "%g"|format(r.serving_grams) }} g{%- endif -%}
-          {%- if r.serving_label and r.serving_grams %} ({{ "%g"|format(r.serving_grams) }} g){% endif -%}
-        </small>
-      </td>
-      <td>{{ r.kcal_per_serving|round(1) }}</td>
-      <td><small>{{ r.fat_per_serving|round(1) }} / {{ r.carbs_per_serving|round(1) }} / {{ r.protein_per_serving|round(1) }} / {{ r.sugar_per_serving|round(1) }}</small></td>
-      <td>
-        <form method="post" action="/foods/import-usda/{{ r.fdc_id }}" hx-post="/foods/import-usda/{{ r.fdc_id }}" hx-swap="outerHTML">
-          <button type="submit" class="outline small">Import</button>
+      <td class="right nowrap"><strong>{{ n(r.kcal_per_serving|round(1)) }}</strong></td>
+      <td class="hide-sm">{{ chips({"fat": r.fat_per_serving|round(1), "carbs": r.carbs_per_serving|round(1), "protein": r.protein_per_serving|round(1), "sugar": r.sugar_per_serving|round(1)}, kcal=false) }}</td>
+      <td class="shrink">
+        <form method="post" action="/foods/import-usda/{{ r.fdc_id }}" hx-post="/foods/import-usda/{{ r.fdc_id }}" hx-swap="outerHTML" class="inline-form">
+          <button type="submit" class="btn btn--soft btn--sm">{{ icon("download") }} Import</button>
         </form>
       </td>
     </tr>
     {% endfor %}
   </tbody>
 </table>
+</div>
 {% elif q %}
-<p><small>No matches.</small></p>
+<p class="empty">No matches for “{{ q }}”.</p>
 {% endif %}

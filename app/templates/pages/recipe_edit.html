@@ -1,50 +1,54 @@
 {% extends "base.html" %}
+{% from "macros.html" import icon, page_header %}
 {% block title %}Edit {{ recipe.name }} · Food Tracker{% endblock %}
 {% block content %}
-<h2>Edit recipe</h2>
+{% call page_header(recipe.name or "Untitled recipe", "Edit details and ingredients.") %}
+  <a href="/recipes" class="btn btn--ghost">{{ icon("chevron-left") }} All recipes</a>
+{% endcall %}
 
-<form method="post" action="/recipes/{{ recipe.id }}">
-  <label>
-    Name
-    <input type="text" name="name" value="{{ recipe.name }}" required>
-  </label>
-  <div class="grid">
-    <label>
-      Servings (yield)
-      <input type="number" name="servings" step="0.1" min="0.1" value="{{ recipe.servings }}">
-    </label>
-    <label style="align-self:end">
+<form method="post" action="/recipes/{{ recipe.id }}" class="card">
+  <h3 class="section-title">Details</h3>
+  <div class="form-grid form-grid--2">
+    <div class="field">
+      <label for="name">Name</label>
+      <input type="text" id="name" name="name" value="{{ recipe.name }}" required>
+    </div>
+    <div class="field">
+      <label for="servings">Servings (yield)</label>
+      <input type="number" id="servings" name="servings" step="0.1" min="0.1" value="{{ recipe.servings }}">
+    </div>
+  </div>
+  <div class="field mt">
+    <label for="notes">Notes</label>
+    <textarea id="notes" name="notes" rows="2" placeholder="Prep notes, source, etc.">{{ recipe.notes or '' }}</textarea>
+  </div>
+  <div class="form-actions">
+    <button type="submit" class="btn btn--primary">Save details</button>
+    <a href="/recipes" class="btn btn--ghost">Back</a>
+    <label class="check push">
       <input type="checkbox" name="is_favorite" value="true" {% if recipe.is_favorite %}checked{% endif %}>
-      ★ Favorite
+      Favorite
     </label>
   </div>
-  <label>
-    Notes
-    <textarea name="notes" rows="2">{{ recipe.notes or '' }}</textarea>
-  </label>
-  <button type="submit">Save details</button>
-  <a href="/recipes" class="secondary">Back</a>
 </form>
 
-<hr>
+<section class="card">
+  <header class="card-header"><h2>Ingredients</h2></header>
+  <div id="recipe-body">
+    {% include "partials/recipe_body.html" %}
+  </div>
 
-<h3>Ingredients</h3>
-<div id="recipe-body">
-  {% include "partials/recipe_body.html" %}
-</div>
-
-<form
-  hx-post="/recipes/{{ recipe.id }}/ingredients"
-  hx-target="#recipe-body"
-  hx-swap="innerHTML"
-  hx-on::after-request="if(event.detail.successful) this.reset()"
-  class="add-ingredient"
->
-  <div class="grid">
-    <label>
-      Food
-      <select name="food_id" required>
-        <option value="">— pick a food —</option>
+  <form
+    hx-post="/recipes/{{ recipe.id }}/ingredients"
+    hx-target="#recipe-body"
+    hx-swap="innerHTML"
+    hx-on::after-request="if(event.detail.successful) this.reset()"
+    class="picker add-ingredient"
+  >
+    <div class="field">
+      <label for="food_id">Food</label>
+      <select id="food_id" name="food_id" required>
+        <option value="">Pick a food…</option>
         {% for f in foods %}
         <option value="{{ f.id }}">
           {%- if f.is_favorite %}★ {% endif -%}
@@ -53,14 +57,12 @@
         </option>
         {% endfor %}
       </select>
-    </label>
-    <label>
-      Servings of that food
-      <input type="number" name="servings" step="0.1" min="0.1" required placeholder="1">
-    </label>
-    <label style="align-self:end">
-      <button type="submit">+ Add ingredient</button>
-    </label>
-  </div>
-</form>
+    </div>
+    <div class="field">
+      <label for="ing_servings">Servings</label>
+      <input type="number" id="ing_servings" name="servings" step="0.1" min="0.1" required placeholder="1">
+    </div>
+    <button type="submit" class="btn btn--primary">{{ icon("plus") }} Add</button>
+  </form>
+</section>
 {% endblock %}

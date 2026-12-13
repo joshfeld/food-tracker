@@ -1,44 +1,39 @@
+{% from "macros.html" import icon, chips, n, empty_state %}
 {% if foods %}
-<table>
+<div class="table-wrap">
+<table class="table">
   <thead>
     <tr>
-      <th>★</th>
-      <th>Name</th>
-      <th>Serving</th>
-      <th>kcal/serving</th>
-      <th>F/C/P/S per serving</th>
-      <th>Source</th>
-      <th>Log</th>
-      <th></th>
+      <th class="shrink"><span class="visually-hidden">Favorite</span></th>
+      <th>Food</th>
+      <th class="right">kcal</th>
+      <th class="hide-sm">Macros / serving</th>
+      <th class="hide-sm">Source</th>
+      <th class="shrink"><span class="visually-hidden">Log</span></th>
+      <th class="shrink"><span class="visually-hidden">Actions</span></th>
     </tr>
   </thead>
   <tbody>
     {% for f in foods %}
     <tr>
+      <td class="shrink">{% include "partials/favorite_button.html" %}</td>
       <td>
-        {% include "partials/favorite_button.html" %}
-      </td>
-      <td>
-        <strong>{{ f.name }}</strong>
-        {% if f.brand %}<br><small>{{ f.brand }}</small>{% endif %}
-      </td>
-      <td>
-        <small>
+        <span class="name">{{ f.name }}</span>
+        <span class="sub">
+          {%- if f.brand %}{{ f.brand }} · {% endif -%}
           {%- if f.serving_label -%}{{ f.serving_label }}{%- else -%}1 serving{%- endif -%}
-          {%- if f.serving_grams %} ({{ f.serving_grams|round(1) }} g){% endif -%}
-        </small>
+          {%- if f.serving_grams %} ({{ n(f.serving_grams|round(1)) }} g){% endif -%}
+        </span>
       </td>
-      <td>{{ f.kcal_per_serving|round(1) }}</td>
-      <td><small>{{ f.fat_per_serving|round(1) }} / {{ f.carbs_per_serving|round(1) }} / {{ f.protein_per_serving|round(1) }} / {{ f.sugar_per_serving|round(1) }}</small></td>
-      <td><small>{{ f.source.value }}</small></td>
-      <td class="log-cell">
-        {% include "partials/food_log_button.html" %}
-      </td>
-      <td>
+      <td class="right nowrap"><strong>{{ n(f.kcal_per_serving|round(1)) }}</strong></td>
+      <td class="hide-sm">{{ chips({"fat": f.fat_per_serving|round(1), "carbs": f.carbs_per_serving|round(1), "protein": f.protein_per_serving|round(1), "sugar": f.sugar_per_serving|round(1)}, kcal=false) }}</td>
+      <td class="hide-sm"><span class="badge{% if f.source.value == 'usda' %} badge--usda{% endif %}">{{ f.source.value }}</span></td>
+      <td class="shrink log-cell">{% include "partials/food_log_button.html" %}</td>
+      <td class="shrink">
         <div class="row-actions">
-          <a href="/foods/{{ f.id }}/edit" role="button" class="secondary outline small">Edit</a>
-          <form method="post" action="/foods/{{ f.id }}/delete" onsubmit="return confirm('Delete {{ f.name }}?')">
-            <button type="submit" class="danger outline small">Delete</button>
+          <a href="/foods/{{ f.id }}/edit" class="btn btn--ghost btn--icon btn--sm" title="Edit" aria-label="Edit {{ f.name }}">{{ icon("edit") }}</a>
+          <form method="post" action="/foods/{{ f.id }}/delete" onsubmit="return confirm('Delete {{ f.name|e }}?')">
+            <button type="submit" class="btn btn--ghost btn--danger btn--icon btn--sm" title="Delete" aria-label="Delete {{ f.name }}">{{ icon("trash") }}</button>
           </form>
         </div>
       </td>
@@ -46,6 +41,11 @@
     {% endfor %}
   </tbody>
 </table>
+</div>
+{% elif q or favorites_only %}
+{{ empty_state("No foods match your filter.", "search") }}
 {% else %}
-<p><small>No foods yet. Click "+ New food" or search USDA above.</small></p>
+{% call empty_state("No foods yet. Create one or import it from USDA above.", "apple") %}
+  <a href="/foods/new" class="btn btn--primary">{{ icon("plus") }} New food</a>
+{% endcall %}
 {% endif %}
