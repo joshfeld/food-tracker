@@ -47,14 +47,30 @@
       setActive(-1);
     }
 
+    // Recipe picks load "leave out" ingredient checkboxes into the form's [data-omit-slot]
+    var form = combo.closest("form");
+    var omitSlot = form ? form.querySelector("[data-omit-slot]") : null;
+    function loadOmitFields(value) {
+      if (!omitSlot) return;
+      var m = /^r:(\d+)$/.exec(value || "");
+      if (m && window.htmx) {
+        window.htmx.ajax("GET", "/recipes/" + m[1] + "/omit-fields", { target: omitSlot, swap: "innerHTML" });
+      } else {
+        omitSlot.replaceChildren();
+      }
+    }
+
     function choose(opt) {
-      hidden.value = opt.getAttribute("data-value");
+      var value = opt.getAttribute("data-value");
+      var changed = value !== hidden.value;
+      hidden.value = value;
       input.value = opt.getAttribute("data-label") || opt.textContent.trim();
       close();
+      if (changed) loadOmitFields(value);
     }
 
     input.addEventListener("focus", function () { filter(); open(); });
-    input.addEventListener("input", function () { hidden.value = ""; filter(); open(); });
+    input.addEventListener("input", function () { hidden.value = ""; loadOmitFields(""); filter(); open(); });
 
     input.addEventListener("keydown", function (e) {
       var vis = visibleOpts();
@@ -74,7 +90,6 @@
 
     input.addEventListener("blur", function () { setTimeout(close, 100); });
 
-    var form = combo.closest("form");
     if (form) {
       form.addEventListener("submit", function (e) {
         if (!hidden.value) { e.preventDefault(); input.focus(); open(); }

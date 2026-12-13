@@ -50,6 +50,16 @@ def edit_recipe(recipe_id: int, request: Request, session: Session = Depends(get
     )
 
 
+@router.get("/recipes/{recipe_id}/omit-fields", response_class=HTMLResponse)
+def omit_fields(recipe_id: int, request: Request, session: Session = Depends(get_session)):
+    """Checkboxes for leaving ingredients out when logging this recipe."""
+    recipe = _get_recipe_or_404(session, recipe_id)
+    return templates.TemplateResponse(
+        "partials/recipe_omit_fields.html",
+        {"request": request, "recipe": recipe_view(recipe)},
+    )
+
+
 @router.post("/recipes/{recipe_id}")
 def update_recipe(
     recipe_id: int,

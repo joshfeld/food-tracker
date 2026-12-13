@@ -75,12 +75,37 @@ def recipe_per_serving_macros(recipe: Recipe) -> Macros:
     return recipe_total_macros(recipe) * (1.0 / servings)
 
 
+def _omitted_ingredients(entry: LogEntry) -> list[RecipeIngredient]:
+    if entry.kind != LogKind.recipe or entry.recipe is None:
+        return []
+    return [
+        o.ingredient
+        for o in entry.omissions
+        if o.ingredient is not None and o.ingredient.recipe_id == entry.recipe_id
+    ]
+
+
+def omitted_names(entry: LogEntry) -> list[str]:
+    """Food names of the recipe ingredients this entry left out."""
+    return [ing.food.name for ing in _omitted_ingredients(entry) if ing.food is not None]
+
+
 def log_entry_macros(entry: LogEntry) -> Macros:
-    """A log entry's quantity is always in servings (of food or recipe)."""
+    """A log entry's quantity is always in servings (of food or recipe).
+
+    A recipe serving with ingredients left out counts the recipe's total minus
+    those ingredients, divided by the recipe's servings as usual.
+    """
     if entry.kind == LogKind.food and entry.food is not None:
         return food_macros_for_servings(entry.food, entry.quantity)
     if entry.kind == LogKind.recipe and entry.recipe is not None:
-        return recipe_per_serving_macros(entry.recipe) * entry.quantity
+        recipe = entry.recipe
+        total = recipe_total_macros(recipe)
+        for ing in _omitted_ingredients(entry):
+            if ing.food is not None:
+                total = total + food_macros_for_servings(ing.food, ing.servings) * -1.0
+        servings = recipe.servings if recipe.servings and recipe.servings > 0 else 1.0
+        return total * (entry.quantity / servings)
     return Macros()
 
 

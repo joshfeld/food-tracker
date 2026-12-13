@@ -1,0 +1,17 @@
+{% from "macros.html" import n %}
+{% if recipe.ingredients %}
+<fieldset class="omit-fields">
+  <legend>Leave out <span class="hint">(optional)</span></legend>
+  <ul class="omit-list">
+    {% for ing in recipe.ingredients %}
+    <li>
+      <label>
+        <input type="checkbox" name="omit" value="{{ ing.id }}">
+        {{ ing.food_name }}
+        <span class="sub">{{ n(ing.macros.kcal|round|int) }} kcal in recipe</span>
+      </label>
+    </li>
+    {% endfor %}
+  </ul>
+</fieldset>
+{% endif %}

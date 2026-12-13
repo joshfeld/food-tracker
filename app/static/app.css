@@ -394,6 +394,29 @@ p.hint { font-size: 0.82rem; color: var(--text-muted); max-width: 46rem; }
   .picker > .btn { grid-column: 1 / -1; }
 }
 
+/* "Leave out" ingredient checkboxes under the picker, for recipes */
+.omit-slot { grid-column: 1 / -1; }
+.omit-slot:empty { display: none; }
+.omit-fields { border: 0; margin: 0; padding: 0; min-width: 0; }
+.omit-fields legend {
+  padding: 0;
+  margin-bottom: 0.35rem;
+  font-size: 0.85rem;
+  font-weight: 500;
+}
+.omit-fields legend .hint { font-weight: 400; color: var(--text-subtle); }
+.omit-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem 1rem;
+}
+.omit-list label { display: inline-flex; align-items: center; gap: 0.4rem; font-size: 0.88rem; cursor: pointer; }
+.omit-list .sub { color: var(--text-muted); font-size: 0.8rem; }
+.entry-omitted { display: block; font-size: 0.8rem; font-weight: 400; color: var(--text-muted); }
+
 /* Checkbox / switch */
 .check {
   display: inline-flex;

@@ -8,7 +8,7 @@ from sqlmodel import Session
 
 from app.db import get_session
 from app.deps import is_htmx
-from app.models import Food, LogEntry, LogKind, MealType, Recipe
+from app.models import Food, LogEntry, LogEntryOmission, LogKind, MealType, Recipe
 from app.services import google_health
 
 router = APIRouter()
@@ -36,11 +36,13 @@ def create_log(
     meal_type: MealType = Form(...),
     item: str = Form(...),
     quantity: float = Form(...),
+    omit: list[int] = Form([]),
     session: Session = Depends(get_session),
 ):
     if quantity <= 0:
         raise HTTPException(400, "Servings must be positive")
     kind, target_id = _parse_item(item)
+    omit_ids: set[int] = set()
     food_id: int | None = None
     recipe_id: int | None = None
     if kind == LogKind.food:
@@ -48,9 +50,13 @@ def create_log(
             raise HTTPException(400, "Unknown food")
         food_id = target_id
     else:
-        if not session.get(Recipe, target_id):
+        recipe = session.get(Recipe, target_id)
+        if not recipe:
             raise HTTPException(400, "Unknown recipe")
         recipe_id = target_id
+        omit_ids = set(omit)
+        if not omit_ids <= {ing.id for ing in recipe.ingredients}:
+            raise HTTPException(400, "Can only leave out this recipe's ingredients")
     entry = LogEntry(
         date=date,
         meal_type=meal_type,
@@ -58,6 +64,7 @@ def create_log(
         food_id=food_id,
         recipe_id=recipe_id,
         quantity=quantity,
+        omissions=[LogEntryOmission(recipe_ingredient_id=i) for i in sorted(omit_ids)],
     )
     session.add(entry)
     sync_now = google_health.mark_for_sync(session, entry)

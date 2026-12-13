@@ -28,7 +28,7 @@ from sqlmodel import Session, select
 from app import db as app_db
 from app.config import Settings, get_settings
 from app.models import GoogleAuth, GooglePendingDelete, GoogleSync, LogEntry, LogKind, MealType
-from app.services.nutrition import log_entry_macros
+from app.services.nutrition import log_entry_macros, omitted_names
 
 log = logging.getLogger(__name__)
 
@@ -137,6 +137,9 @@ def display_name(entry: LogEntry) -> str:
             name = f"{name} ({entry.food.brand})"
     elif entry.kind == LogKind.recipe and entry.recipe is not None:
         name = entry.recipe.name
+        left_out = omitted_names(entry)
+        if left_out:
+            name = f"{name} (without {', '.join(left_out)})"
     else:
         name = "Food"
     if entry.quantity != 1:

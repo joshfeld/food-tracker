@@ -14,6 +14,7 @@ from app.models import (
     GoogleAuth,
     GooglePendingDelete,
     LogEntry,
+    LogEntryOmission,
     LogKind,
     MealType,
     Recipe,
@@ -362,3 +363,29 @@ def test_sync_day_backfills(client, session, connected):
     assert create.call_count == 2
     session.expire_all()
     assert {e.google_sync for e in session.exec(select(LogEntry)).all()} == {"synced"}
+
+
+def test_display_name_mentions_left_out_ingredients(session):
+    bok = Food(name="Bok choy", kcal_per_serving=10)
+    noodles = Food(name="Noodles", kcal_per_serving=200)
+    recipe = Recipe(name="Chicken Ramen", servings=2)
+    session.add_all([bok, noodles, recipe])
+    session.commit()
+    keep = RecipeIngredient(recipe_id=recipe.id, food_id=noodles.id, servings=2)
+    drop = RecipeIngredient(recipe_id=recipe.id, food_id=bok.id, servings=2)
+    session.add_all([keep, drop])
+    session.commit()
+    entry = LogEntry(
+        date=date(2026, 12, 12),
+        meal_type=MealType.dinner,
+        kind=LogKind.recipe,
+        recipe_id=recipe.id,
+        quantity=1,
+        omissions=[LogEntryOmission(recipe_ingredient_id=drop.id)],
+    )
+    session.add(entry)
+    session.commit()
+    session.refresh(entry)
+    assert gh.display_name(entry) == "Chicken Ramen (without Bok choy)"
+    body = gh.build_nutrition_log(entry, "America/New_York")
+    assert body["nutritionLog"]["energy"]["kcal"] == 200  # (2*200) / 2, no bok choy

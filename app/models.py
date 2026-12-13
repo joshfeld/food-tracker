@@ -85,6 +85,12 @@ class RecipeIngredient(SQLModel, table=True):
 
     recipe: Recipe | None = Relationship(back_populates="ingredients")
     food: Food | None = Relationship()
+    # Log entries that left this ingredient out; removed along with it
+    # (SQLite doesn't enforce FKs here, and its ids can be reused).
+    omissions: List["LogEntryOmission"] = Relationship(
+        back_populates="ingredient",
+        sa_relationship_kwargs={"cascade": "all, delete-orphan"},
+    )
 
 
 class LogEntry(SQLModel, table=True):
@@ -114,6 +120,27 @@ class LogEntry(SQLModel, table=True):
 
     food: Food | None = Relationship()
     recipe: Recipe | None = Relationship()
+    # Recipe ingredients left out of this serving (recipe entries only)
+    omissions: List["LogEntryOmission"] = Relationship(
+        back_populates="log_entry",
+        sa_relationship_kwargs={"cascade": "all, delete-orphan"},
+    )
+
+
+class LogEntryOmission(SQLModel, table=True):
+    """One recipe ingredient that was left out of a logged recipe serving."""
+
+    __tablename__ = "log_entry_omission"
+    __table_args__ = (
+        UniqueConstraint("log_entry_id", "recipe_ingredient_id", name="uq_log_entry_omission"),
+    )
+
+    id: int | None = Field(default=None, primary_key=True)
+    log_entry_id: int = Field(foreign_key="log_entry.id", index=True)
+    recipe_ingredient_id: int = Field(foreign_key="recipe_ingredient.id", index=True)
+
+    log_entry: LogEntry | None = Relationship(back_populates="omissions")
+    ingredient: RecipeIngredient | None = Relationship(back_populates="omissions")
 
 
 class DailyTarget(SQLModel, table=True):

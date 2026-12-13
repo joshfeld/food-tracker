@@ -40,7 +40,8 @@
       <span class="entry-name">{{ e.name }}
         {%- if show_sync and e.google_sync == "pending" %} <span class="sync-badge" title="Waiting to upload to Google Health">{{ icon("clock", label="Not yet in Google Health") }}</span>
         {%- elif show_sync and e.google_sync == "failed" %} <span class="sync-badge sync-badge--failed" title="Google Health upload failed: {{ e.google_error or 'unknown error' }}">{{ icon("alert", label="Google Health upload failed") }}</span>
-        {%- endif %}</span>
+        {%- endif %}
+        {%- if e.omitted %}<span class="entry-omitted">without {{ e.omitted|join(", ") }}</span>{% endif %}</span>
       <form method="post" action="/log/{{ e.id }}" hx-post="/log/{{ e.id }}" class="entry-qty">
         <input type="number" name="quantity" step="0.1" min="0.1" value="{{ "%g"|format(e.quantity) }}" aria-label="Servings of {{ e.name }}">
         <span class="unit">serving{% if e.quantity != 1 %}s{% endif %}</span>
@@ -100,6 +101,7 @@
           <input type="number" id="qty-{{ meal.type.value }}" name="quantity" step="0.1" min="0.1" required value="1">
         </div>
         <button type="submit" class="btn btn--primary">Add</button>
+        <div class="omit-slot" data-omit-slot></div>
       </form>
     </div>
   </details>

@@ -297,3 +297,115 @@ def test_usda_import_tells_foods_list_to_refresh(client, monkeypatch):
     # The list partial the listener fetches now includes the new food
     rows = client.get("/foods", headers={"HX-Request": "true"}).text
     assert "SKIPPY, NATURAL PEANUT BUTTER SPREAD WITH HONEY" in rows
+
+
+def _make_chicken_rice(client) -> tuple[int, dict[str, int]]:
+    """Chicken & rice, 4 servings: 6 servings chicken (165 kcal) + 4 rice (130 kcal).
+
+    Returns the recipe id and {food name: recipe_ingredient id}.
+    """
+    from sqlmodel import Session, select
+
+    from app import db as app_db
+    from app.models import RecipeIngredient
+
+    client.post("/foods", data={"name": "Chicken", "kcal_per_serving": 165, "fat_per_serving": 3.6, "carbs_per_serving": 0, "protein_per_serving": 31, "sugar_per_serving": 0})
+    client.post("/foods", data={"name": "Rice", "kcal_per_serving": 130, "fat_per_serving": 0.3, "carbs_per_serving": 28, "protein_per_serving": 2.7, "sugar_per_serving": 0.1})
+    foods = {f["name"]: f for f in client.get("/api/foods").json()}
+    r = client.get("/recipes/new", follow_redirects=False)
+    recipe_id = int(r.headers["location"].rstrip("/edit").rsplit("/", 1)[-1])
+    client.post(f"/recipes/{recipe_id}", data={"name": "Chicken & rice", "servings": 4})
+    client.post(f"/recipes/{recipe_id}/ingredients", data={"food_id": foods["Chicken"]["id"], "servings": 6})
+    client.post(f"/recipes/{recipe_id}/ingredients", data={"food_id": foods["Rice"]["id"], "servings": 4})
+    with Session(app_db.engine) as s:
+        ings = s.exec(select(RecipeIngredient).where(RecipeIngredient.recipe_id == recipe_id)).all()
+        by_name = {ing.food.name: ing.id for ing in ings}
+    return recipe_id, by_name
+
+
+def _omission_count() -> int:
+    from sqlmodel import Session, select
+
+    from app import db as app_db
+    from app.models import LogEntryOmission
+
+    with Session(app_db.engine) as s:
+        return len(s.exec(select(LogEntryOmission)).all())
+
+
+def test_omit_fields_lists_recipe_ingredients(client):
+    recipe_id, ings = _make_chicken_rice(client)
+    html = client.get(f"/recipes/{recipe_id}/omit-fields").text
+    assert "Leave out" in html
+    for name, ing_id in ings.items():
+        assert name in html
+        assert f'name="omit" value="{ing_id}"' in html
+
+
+def test_log_recipe_leaving_out_an_ingredient(client):
+    recipe_id, ings = _make_chicken_rice(client)
+    today = date.today()
+    r = client.post(
+        "/log",
+        data={
+            "date": today.isoformat(),
+            "meal_type": "dinner",
+            "item": f"r:{recipe_id}",
+            "quantity": 1,
+            "omit": [ings["Rice"]],
+        },
+        follow_redirects=False,
+    )
+    assert r.status_code == 303
+    html = client.get(f"/day/{today.isoformat()}").text
+    # (6*165) / 4 = 247.5 kcal, not the full 377.5
+    assert "247.5" in html
+    assert "377.5" not in html
+    assert "without Rice" in html
+    assert _omission_count() == 1
+
+
+def test_log_rejects_omitting_another_recipes_ingredient(client):
+    recipe_id, ings = _make_chicken_rice(client)
+    other = client.get("/recipes/new", follow_redirects=False)
+    other_id = int(other.headers["location"].rstrip("/edit").rsplit("/", 1)[-1])
+    r = client.post(
+        "/log",
+        data={
+            "date": date.today().isoformat(),
+            "meal_type": "dinner",
+            "item": f"r:{other_id}",
+            "quantity": 1,
+            "omit": [ings["Rice"]],
+        },
+        follow_redirects=False,
+    )
+    assert r.status_code == 400
+    assert _omission_count() == 0
+
+
+def test_omissions_removed_with_entry_and_ingredient(client):
+    from sqlmodel import Session, select
+
+    from app import db as app_db
+    from app.models import LogEntry
+
+    recipe_id, ings = _make_chicken_rice(client)
+    for _ in range(2):
+        client.post(
+            "/log",
+            data={
+                "date": date.today().isoformat(),
+                "meal_type": "lunch",
+                "item": f"r:{recipe_id}",
+                "quantity": 1,
+                "omit": [ings["Rice"]],
+            },
+        )
+    assert _omission_count() == 2
+    with Session(app_db.engine) as s:
+        first_id = s.exec(select(LogEntry.id)).first()
+    client.post(f"/log/{first_id}/delete")
+    assert _omission_count() == 1
+    client.post(f"/recipes/{recipe_id}/ingredients/{ings['Rice']}/delete")
+    assert _omission_count() == 0
