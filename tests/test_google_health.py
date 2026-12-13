@@ -195,6 +195,21 @@ def test_add_edit_delete_mirror(client, session, connected):
 
 
 @respx.mock
+def test_quick_log_from_foods_page_is_mirrored(client, session, connected):
+    food = _apple(session)
+    create = respx.post(CREATE_URL).mock(return_value=_created("q"))
+    r = client.post(
+        f"/foods/{food.id}/log",
+        data={"date": date.today().isoformat(), "meal_type": "lunch", "quantity": 1},
+    )
+    assert r.status_code == 200
+    entry = session.exec(select(LogEntry)).one()
+    assert entry.google_sync == "synced"
+    assert entry.google_name.endswith("/q")
+    assert json.loads(create.calls[0].request.content)["nutritionLog"]["mealType"] == "LUNCH"
+
+
+@respx.mock
 def test_server_error_marks_failed_then_retry(client, session, connected):
     food = _apple(session)
     respx.post(CREATE_URL).mock(

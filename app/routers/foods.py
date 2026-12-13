@@ -3,13 +3,14 @@ from __future__ import annotations
 from datetime import date as date_cls
 
 import httpx
-from fastapi import APIRouter, Depends, Form, HTTPException, Query, Request
+from fastapi import APIRouter, BackgroundTasks, Depends, Form, HTTPException, Query, Request
 from fastapi.responses import HTMLResponse, RedirectResponse
 from sqlmodel import Session, or_, select
 
 from app.db import get_session
 from app.deps import is_htmx, templates, today_local
 from app.models import Food, FoodSource, LogEntry, LogKind, MealType
+from app.services import google_health
 from app.services.usda import UsdaClient
 
 router = APIRouter()
@@ -258,6 +259,7 @@ def food_log_form(food_id: int, request: Request, session: Session = Depends(get
 def food_log_create(
     food_id: int,
     request: Request,
+    background_tasks: BackgroundTasks,
     date: date_cls = Form(...),
     meal_type: MealType = Form(...),
     quantity: float = Form(...),
@@ -274,8 +276,11 @@ def food_log_create(
         quantity=quantity,
     )
     session.add(entry)
+    sync_now = google_health.mark_for_sync(session, entry)
     session.commit()
     session.refresh(entry)
+    if sync_now:
+        background_tasks.add_task(google_health.sync_entry, entry.id)
     return templates.TemplateResponse(
         "partials/food_log_added.html",
         {"request": request, "f": food, "entry": entry, "meal_type": meal_type},
